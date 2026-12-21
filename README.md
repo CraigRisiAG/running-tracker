@@ -4,7 +4,13 @@ A simple, local-first running tracker for multiple runners. Create individual tr
 
 ## Get started
 
-Open `index.html` in a modern browser. Add a runner, then add workouts and races. Use the runner filter to view one calendar, and edit a workout after training to record what actually happened.
+Install Node.js, then run the app from this folder:
+
+```sh
+npm start
+```
+
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173) in a modern browser. Stop the local server with `Ctrl+C`. Add a runner, then add workouts and races. Use the runner filter to view one calendar, and edit a workout after training to record what actually happened.
 
 Data is saved in this browser on this device. Clearing browser data removes it; it does not automatically sync between browsers or devices.
 

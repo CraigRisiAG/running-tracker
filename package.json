@@ -4,6 +4,7 @@
   "private": true,
   "description": "A local-first running calendar",
   "scripts": {
+    "start": "node server.js",
     "test": "node --test"
   }
 }
