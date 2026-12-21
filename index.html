@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172d25">
+  <title>Strideboard — Running tracker</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="tracker.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-icon">↗</span><span>strideboard <small>RUN YOUR OWN WAY</small></span></div>
+    <span class="top-note"><span class="dot"></span> Your training, all in one place</span>
+  </header>
+  <main>
+    <section class="intro">
+      <div><p class="eyebrow">YOUR RUNNING COMPANION</p><h1>Every mile has a story.</h1><p>Plan the work, log the miles, and see how far everyone has come.</p></div>
+      <div class="intro-mark" aria-hidden="true">↗</div>
+    </section>
+
+    <section class="overview" aria-labelledby="overview-title">
+      <div class="section-heading"><div><p class="eyebrow">THE BIG PICTURE</p><h2 id="overview-title">Team overview</h2></div><span class="muted">Across all profiles · all time</span></div>
+      <div class="metrics">
+        <article class="metric"><span>RUNNERS</span><strong id="metric-runners">0</strong><small>on the roster</small></article>
+        <article class="metric"><span>PLANNED DISTANCE</span><strong><span id="metric-planned">0</span> <em>km</em></strong><small>across all workouts</small></article>
+        <article class="metric"><span>ACTUAL DISTANCE</span><strong><span id="metric-actual">0</span> <em>km</em></strong><small>logged by your team</small></article>
+        <article class="metric"><span>RACES</span><strong id="metric-races">0</strong><small>on the calendar</small></article>
+      </div>
+    </section>
+
+    <div class="content-grid">
+      <div class="main-column">
+        <section class="panel calendar-panel" aria-labelledby="calendar-title">
+          <div class="section-heading"><div><p class="eyebrow">THE ROAD AHEAD</p><h2 id="calendar-title">Training calendar</h2><p class="section-copy">Your plans, progress, and race days in one place.</p></div><label class="filter-label">Showing <select id="profile-filter" aria-label="Filter calendar by profile"><option value="">All runners</option></select></label></div>
+          <div class="legend"><span><i class="legend-workout"></i> Workout</span><span><i class="legend-race"></i> Race</span></div>
+          <div id="calendar" class="calendar-list"></div>
+        </section>
+        <section class="panel" aria-labelledby="analysis-title">
+          <div class="section-heading"><div><p class="eyebrow">BETTER TOGETHER</p><h2 id="analysis-title">Runner breakdown</h2><p class="section-copy">See planned versus actual distance for every runner.</p></div></div>
+          <div id="breakdown"></div>
+        </section>
+      </div>
+      <aside class="side-column">
+        <section class="panel">
+          <p class="eyebrow">YOUR PEOPLE</p><h2>Runners <span id="runner-count" class="count">0</span></h2>
+          <p class="section-copy">Give everyone their own calendar.</p>
+          <div id="profiles" class="profile-list"></div>
+          <form id="profile-form" class="inline-form">
+            <label class="sr-only" for="profile-name">Runner name</label>
+            <input id="profile-name" name="name" placeholder="Runner name" maxlength="60" required>
+            <button type="submit" class="button button-dark">Add</button>
+          </form>
+        </section>
+        <section class="panel">
+          <p class="eyebrow">MAKE IT HAPPEN</p><h2 id="form-title">Add a workout</h2>
+          <p class="section-copy">Plan ahead or log what you actually did.</p>
+          <form id="workout-form" class="stack-form">
+            <label>Runner<select name="profileId" class="profile-select" required></select></label>
+            <label>Workout name<input name="name" placeholder="e.g. Easy morning run" maxlength="100" required></label>
+            <label>Date<input name="date" type="date" required></label>
+            <div class="form-row"><label>Planned distance <span>(km)</span><input name="plannedDistance" type="number" min="0" max="10000" step="any" placeholder="0.0"></label><label>Actual distance <span>(km)</span><input name="actualDistance" type="number" min="0" max="10000" step="any" placeholder="—"></label></div>
+            <div class="form-row"><label>Planned time <span>(min)</span><input name="plannedMinutes" type="number" min="0" max="100000" step="any" placeholder="0"></label><label>Actual time <span>(min)</span><input name="actualMinutes" type="number" min="0" max="100000" step="any" placeholder="—"></label></div>
+            <label>Notes <span>(optional)</span><textarea name="notes" rows="2" maxlength="500" placeholder="How did it feel?"></textarea></label>
+            <button class="button button-green" type="submit" id="workout-submit">Add workout <span>↗</span></button>
+            <button class="button button-plain" type="button" id="cancel-edit" hidden>Cancel edit</button>
+          </form>
+        </section>
+        <section class="panel">
+          <p class="eyebrow">SOMETHING TO AIM FOR</p><h2 id="race-form-title">Add a race</h2>
+          <form id="race-form" class="stack-form">
+            <label>Runner<select name="profileId" class="profile-select" required></select></label>
+            <label>Race name<input name="name" placeholder="e.g. City half marathon" maxlength="100" required></label>
+            <div class="form-row"><label>Date<input name="date" type="date" required></label><label>Distance <span>(km)</span><input name="distance" type="number" min="0" max="10000" step="any" placeholder="21.1" required></label></div>
+            <button class="button button-outline" type="submit" id="race-submit">Add race <span>↗</span></button>
+            <button class="button button-plain" type="button" id="cancel-race-edit" hidden>Cancel edit</button>
+          </form>
+        </section>
+        <section class="panel import-panel">
+          <p class="eyebrow">BRING YOUR MILES ALONG</p><h2>Import an activity</h2>
+          <p class="section-copy">Import a GPX activity exported from Garmin or Strava. Distance and elapsed time are calculated from the track.</p>
+          <form id="import-form" class="stack-form">
+            <label>Runner<select name="profileId" class="profile-select" required></select></label>
+            <label>GPX file<input name="file" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" required></label>
+            <button class="button button-outline" type="submit">Import activity <span>↗</span></button>
+          </form>
+          <p class="privacy">Your data stays in this browser on this device. No account or automatic sync required.</p>
+        </section>
+      </aside>
+    </div>
+    <footer>MADE FOR THE MILES AHEAD <span>↗</span></footer>
+  </main>
+  <div id="message" role="status" aria-live="polite"></div>
+</body>
+</html>
