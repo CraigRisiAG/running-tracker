@@ -33,9 +33,18 @@
     <div class="content-grid">
       <div class="main-column">
         <section class="panel calendar-panel" aria-labelledby="calendar-title">
-          <div class="section-heading"><div><p class="eyebrow">THE ROAD AHEAD</p><h2 id="calendar-title">Training calendar</h2><p class="section-copy">Your plans, progress, and race days in one place.</p></div><label class="filter-label">Showing <select id="profile-filter" aria-label="Filter calendar by profile"><option value="">All runners</option></select></label></div>
-          <div class="legend"><span><i class="legend-workout"></i> Workout</span><span><i class="legend-race"></i> Race</span></div>
-          <div id="calendar" class="calendar-list"></div>
+          <div class="section-heading"><div><p class="eyebrow">THE ROAD AHEAD</p><h2 id="calendar-title">Training calendar</h2><p class="section-copy">Planned sessions, completed runs, and race days at a glance.</p></div><label class="filter-label">Showing <select id="profile-filter" aria-label="Filter calendar by profile"><option value="">All runners</option></select></label></div>
+          <div class="calendar-toolbar">
+            <div class="month-nav"><button type="button" class="month-button" data-action="previous-month" aria-label="Previous month">‹</button><h3 id="calendar-month-label"></h3><button type="button" class="month-button" data-action="next-month" aria-label="Next month">›</button><button type="button" class="button button-plain today-button" data-action="today">Today</button></div>
+            <div class="calendar-actions"><span id="selected-date-label"></span><button type="button" class="button button-green" data-action="add-workout">+ Training</button><button type="button" class="button button-outline" data-action="add-race">+ Race</button></div>
+          </div>
+          <div class="calendar-legend" aria-label="Calendar key">
+            <span><i class="legend-future"></i>Future date</span><span><i class="legend-workout"></i>Training</span><span><i class="legend-race"></i>Race</span><span><i class="legend-missed"></i>Missed (no actual logged)</span><span><i class="legend-complete"></i>Actual logged</span>
+          </div>
+          <div class="calendar-scroll">
+            <div class="calendar-weekdays" aria-hidden="true"><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span></div>
+            <div id="calendar" class="month-grid" role="grid" aria-labelledby="calendar-month-label"></div>
+          </div>
         </section>
         <section class="panel" aria-labelledby="analysis-title">
           <div class="section-heading"><div><p class="eyebrow">BETTER TOGETHER</p><h2 id="analysis-title">Runner breakdown</h2><p class="section-copy">See planned versus actual distance for every runner.</p></div></div>
@@ -63,6 +72,18 @@
             <div class="form-row"><label>Planned distance <span>(km)</span><input name="plannedDistance" type="number" min="0" max="10000" step="any" placeholder="0.0"></label><label>Actual distance <span>(km)</span><input name="actualDistance" type="number" min="0" max="10000" step="any" placeholder="—"></label></div>
             <div class="form-row"><label>Planned time <span>(min)</span><input name="plannedMinutes" type="number" min="0" max="100000" step="any" placeholder="0"></label><label>Actual time <span>(min)</span><input name="actualMinutes" type="number" min="0" max="100000" step="any" placeholder="—"></label></div>
             <label>Notes <span>(optional)</span><textarea name="notes" rows="2" maxlength="500" placeholder="How did it feel?"></textarea></label>
+            <fieldset id="repeat-control" class="repeat-control">
+              <label class="check-label"><input type="checkbox" name="repeat"> Repeat this training</label>
+              <div id="repeat-options" class="repeat-options" hidden>
+                <label>Repeat pattern<select name="repeatFrequency"><option value="daily">Daily</option><option value="weekly" selected>Weekly</option><option value="weekdays">Selected weekdays</option><option value="biweekly">Every 2 weeks</option><option value="monthly">Monthly</option></select></label>
+                <fieldset id="weekday-picker" class="weekday-picker" hidden>
+                  <legend>Repeat on</legend>
+                  <label><input type="checkbox" name="weekdays" value="1"> Mon</label><label><input type="checkbox" name="weekdays" value="2"> Tue</label><label><input type="checkbox" name="weekdays" value="3"> Wed</label><label><input type="checkbox" name="weekdays" value="4"> Thu</label><label><input type="checkbox" name="weekdays" value="5"> Fri</label><label><input type="checkbox" name="weekdays" value="6"> Sat</label><label><input type="checkbox" name="weekdays" value="0"> Sun</label>
+                </fieldset>
+                <label>Repeat until<input type="date" name="repeatEndDate"><span>Occurrences include this date.</span></label>
+                <p class="repeat-help">Log actual distance and time separately on each occurrence after the run.</p>
+              </div>
+            </fieldset>
             <button class="button button-green" type="submit" id="workout-submit">Add workout <span>↗</span></button>
             <button class="button button-plain" type="button" id="cancel-edit" hidden>Cancel edit</button>
           </form>
@@ -91,6 +112,19 @@
     </div>
     <footer>MADE FOR THE MILES AHEAD <span>↗</span></footer>
   </main>
+  <dialog id="series-dialog" aria-labelledby="series-dialog-title">
+    <div class="series-dialog-content">
+      <p class="eyebrow">RECURRING TRAINING</p>
+      <h2 id="series-dialog-title"></h2>
+      <p id="series-dialog-copy"></p>
+      <div class="series-dialog-actions">
+        <button type="button" class="button button-outline" data-action="apply-series-scope" data-scope="one">Only this occurrence</button>
+        <button type="button" class="button button-outline" data-action="apply-series-scope" data-scope="future">This and future</button>
+        <button type="button" class="button button-green" data-action="apply-series-scope" data-scope="series">Entire series</button>
+        <button type="button" class="button button-plain" data-action="cancel-series-dialog">Cancel</button>
+      </div>
+    </div>
+  </dialog>
   <div id="message" role="status" aria-live="polite"></div>
 </body>
 </html>

@@ -4,11 +4,17 @@
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
   const format = value => Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
   const id = () => crypto.randomUUID();
+  const dateString = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const displayDate = value => new Date(`${value}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const today = dateString(new Date());
   const empty = () => ({ profiles: [], workouts: [], races: [] });
   let state;
   let storageAvailable = true;
   let editingWorkout = null;
   let editingRace = null;
+  let selectedDate = today;
+  let displayedMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  let pendingSeriesAction = null;
 
   try {
     const saved = localStorage.getItem(key);
@@ -40,6 +46,58 @@
     $('#message').textContent = message;
   }
 
+  function renderCalendar() {
+    const dates = Tracker.monthGrid(displayedMonth.getFullYear(), displayedMonth.getMonth());
+    const filter = $('#profile-filter').value;
+    const monthLabel = displayedMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    $('#calendar-month-label').textContent = monthLabel;
+    $('#calendar').setAttribute('aria-label', `${monthLabel} calendar`);
+    $('#selected-date-label').textContent = displayDate(selectedDate);
+
+    const eventsByDate = new Map();
+    [...state.workouts.map(entry => ({ ...entry, kind: 'workout' })), ...state.races.map(entry => ({ ...entry, kind: 'race' }))]
+      .filter(entry => entry.date >= dates[0] && entry.date <= dates[dates.length - 1] && (!filter || entry.profileId === filter))
+      .forEach(entry => {
+        const events = eventsByDate.get(entry.date) || [];
+        events.push(entry);
+        eventsByDate.set(entry.date, events);
+      });
+
+    $('#calendar').innerHTML = dates.map(date => {
+      const current = new Date(`${date}T12:00:00`);
+      const inMonth = current.getMonth() === displayedMonth.getMonth();
+      const classes = ['calendar-day'];
+      if (!inMonth) classes.push('other-month');
+      if (date > today) classes.push('future-date');
+      if (date === today) classes.push('today');
+      if (date === selectedDate) classes.push('selected');
+      const events = (eventsByDate.get(date) || []).sort((a, b) => a.name.localeCompare(b.name));
+      const eventMarkup = events.slice(0, 3).map(entry => {
+        const profile = state.profiles.find(item => item.id === entry.profileId);
+        if (entry.kind === 'race') {
+          return `<div class="calendar-event race"><button type="button" class="calendar-event-main" data-action="edit-race" data-id="${escape(entry.id)}" aria-label="Edit race ${escape(entry.name)}"><span class="event-label">RACE</span><strong>${escape(entry.name)}</strong><small>${format(entry.distance)} km · ${escape(profile ? profile.name : 'Unknown runner')}</small></button><button type="button" class="event-delete" data-action="delete-race" data-id="${escape(entry.id)}" aria-label="Delete race ${escape(entry.name)}">×</button></div>`;
+        }
+
+        const hasActual = entry.actualDistance !== null && entry.actualDistance !== undefined
+          || entry.actualMinutes !== null && entry.actualMinutes !== undefined;
+        const missed = date < today && !hasActual;
+        const status = missed ? 'missed' : hasActual ? 'complete' : 'workout';
+        const statusLabel = missed ? 'MISSED' : hasActual ? 'ACTUAL LOGGED' : 'TRAINING';
+        const plan = [
+          entry.plannedDistance === null || entry.plannedDistance === undefined ? null : `${format(entry.plannedDistance)} km`,
+          entry.plannedMinutes === null || entry.plannedMinutes === undefined ? null : `${format(entry.plannedMinutes)} min`
+        ].filter(Boolean).join(' · ') || '—';
+        const actual = [
+          entry.actualDistance === null || entry.actualDistance === undefined ? null : `${format(entry.actualDistance)} km`,
+          entry.actualMinutes === null || entry.actualMinutes === undefined ? null : `${format(entry.actualMinutes)} min`
+        ].filter(Boolean).join(' · ') || '—';
+        return `<div class="calendar-event ${status}"><button type="button" class="calendar-event-main" data-action="edit-workout" data-id="${escape(entry.id)}" aria-label="Edit training ${escape(entry.name)}"><span class="event-label">${statusLabel}</span><strong>${escape(entry.name)}</strong><small>Plan ${plan}</small><small>${escape(profile ? profile.name : 'Unknown runner')} · Actual ${actual}</small></button><button type="button" class="event-delete" data-action="delete-workout" data-id="${escape(entry.id)}" aria-label="Delete training ${escape(entry.name)}">×</button></div>`;
+      }).join('');
+      const overflow = events.length > 3 ? `<span class="calendar-more">+${events.length - 3} more</span>` : '';
+      return `<section class="${classes.join(' ')}" role="gridcell" aria-selected="${date === selectedDate}"><button type="button" class="day-select" data-action="select-date" data-date="${date}" aria-label="Select ${escape(displayDate(date))}" aria-pressed="${date === selectedDate}"><span>${current.getDate()}</span></button><div class="day-events">${eventMarkup}${overflow}</div></section>`;
+    }).join('');
+  }
+
   function render() {
     const currentFilter = $('#profile-filter').value;
     const options = state.profiles.map(profile => `<option value="${escape(profile.id)}">${escape(profile.name)}</option>`).join('');
@@ -62,26 +120,7 @@
     $('#metric-races').textContent = state.races.length;
     $('#breakdown').innerHTML = breakdown.length ? `<div class="breakdown-header"><span>RUNNER</span><span>PLANNED</span><span>ACTUAL</span><span>RACES</span></div>` + breakdown.map(item => `
       <div class="breakdown-row"><span><span class="avatar">${escape(item.profile.name.trim().charAt(0).toUpperCase())}</span> <strong>${escape(item.profile.name)}</strong></span><span>${format(item.planned)} km</span><span>${format(item.actual)} km</span><span>${item.races}</span></div>`).join('') : '<div class="empty-state compact">Your runners’ progress will show up here.</div>';
-
-    const filter = $('#profile-filter').value;
-    const entries = [
-      ...state.workouts.map(entry => ({ ...entry, kind: 'workout' })),
-      ...state.races.map(entry => ({ ...entry, kind: 'race' }))
-    ].filter(entry => !filter || entry.profileId === filter)
-      .sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
-    $('#calendar').innerHTML = entries.length ? entries.map(entry => {
-      const profile = state.profiles.find(item => item.id === entry.profileId);
-      const date = new Date(`${entry.date}T12:00:00`);
-      const detail = entry.kind === 'race'
-        ? `${format(entry.distance)} km`
-        : `Planned: ${entry.plannedDistance === null ? '—' : `${format(entry.plannedDistance)} km`}${entry.plannedMinutes === null ? '' : ` · ${format(entry.plannedMinutes)} min`} <span class="separator">/</span> Actual: ${entry.actualDistance === null ? '—' : `${format(entry.actualDistance)} km`}${entry.actualMinutes === null ? '' : ` · ${format(entry.actualMinutes)} min`}`;
-      return `<article class="calendar-entry">
-        <div class="date-block"><span>${escape(date.toLocaleDateString(undefined, { month: 'short' }))}</span><strong>${escape(date.getDate())}</strong><small>${escape(date.getFullYear())}</small></div>
-        <div class="entry-marker ${entry.kind}">${entry.kind === 'race' ? '⚑' : '↗'}</div>
-        <div class="entry-body"><div class="entry-title"><strong>${escape(entry.name)}</strong><span class="badge ${entry.kind}">${entry.kind === 'race' ? 'RACE' : 'WORKOUT'}</span></div><p>${escape(profile ? profile.name : 'Unknown runner')} <span class="separator">·</span> ${detail}</p>${entry.notes ? `<p class="entry-notes">${escape(entry.notes)}</p>` : ''}</div>
-        <div class="entry-actions"><button data-action="edit-${entry.kind}" data-id="${escape(entry.id)}">Edit</button><button data-action="delete-${entry.kind}" data-id="${escape(entry.id)}">Delete</button></div>
-      </article>`;
-    }).join('') : '<div class="empty-state"><div class="empty-icon">↗</div><strong>A fresh start awaits.</strong><p>Add a runner, then plan a workout or race to fill your calendar.</p></div>';
+    renderCalendar();
   }
 
   $('#profile-form').addEventListener('submit', event => {
@@ -99,10 +138,20 @@
 
   function resetWorkout() {
     editingWorkout = null;
+    $('#repeat-control').hidden = false;
     $('#workout-form').reset();
     $('#form-title').textContent = 'Add a workout';
     $('#workout-submit').innerHTML = 'Add workout <span>↗</span>';
     $('#cancel-edit').hidden = true;
+    syncRecurrenceControls();
+  }
+
+  function syncRecurrenceControls() {
+    const form = $('#workout-form');
+    const repeating = form.elements.repeat.checked && !editingWorkout;
+    $('#repeat-options').hidden = !repeating;
+    $('#weekday-picker').hidden = !repeating || form.elements.repeatFrequency.value !== 'weekdays';
+    form.elements.repeatEndDate.required = repeating;
   }
 
   function resetRace() {
@@ -115,14 +164,17 @@
 
   $('#cancel-edit').addEventListener('click', resetWorkout);
   $('#cancel-race-edit').addEventListener('click', resetRace);
+  $('#workout-form').elements.repeat.addEventListener('change', syncRecurrenceControls);
+  $('#workout-form').elements.repeatFrequency.addEventListener('change', syncRecurrenceControls);
 
   $('#workout-form').addEventListener('submit', event => {
     event.preventDefault();
     const form = event.currentTarget;
+    const wasEditing = Boolean(editingWorkout);
     const name = form.elements.name.value.trim();
     if (!name || !state.profiles.some(profile => profile.id === form.elements.profileId.value)) return;
     const entry = {
-      id: editingWorkout || id(), profileId: form.elements.profileId.value, name,
+      id: editingWorkout ? editingWorkout.id : id(), profileId: form.elements.profileId.value, name,
       date: form.elements.date.value,
       plannedDistance: Tracker.number(form.elements.plannedDistance.value),
       actualDistance: Tracker.number(form.elements.actualDistance.value),
@@ -130,11 +182,32 @@
       actualMinutes: Tracker.number(form.elements.actualMinutes.value),
       notes: form.elements.notes.value.trim()
     };
-    if (editingWorkout) state.workouts = state.workouts.map(item => item.id === editingWorkout ? entry : item);
-    else state.workouts.push(entry);
+    if (editingWorkout) {
+      state.workouts = Tracker.updateWorkoutScope(state.workouts, editingWorkout.id, entry, editingWorkout.scope);
+    } else if (form.elements.repeat.checked) {
+      if (entry.actualDistance !== null || entry.actualMinutes !== null) {
+        notify('Log actual results on each occurrence after the run. Clear actual values to create this repeat schedule.');
+        return;
+      }
+      try {
+        const weekdays = Array.from(form.querySelectorAll('input[name="weekdays"]:checked'), input => Number(input.value));
+        const dates = Tracker.recurrenceDates(entry.date, form.elements.repeatEndDate.value, form.elements.repeatFrequency.value, weekdays);
+        if (!dates.length) {
+          notify('No repeat dates match that pattern and date range.');
+          return;
+        }
+        const seriesId = id();
+        state.workouts.push(...dates.map(date => ({ ...entry, id: id(), date, seriesId })));
+      } catch (error) {
+        notify(error.message || 'Could not create this repeat schedule.');
+        return;
+      }
+    } else {
+      state.workouts.push(entry);
+    }
     if (save()) {
       resetWorkout();
-      notify('Workout saved.');
+      notify(wasEditing ? 'Workout updated.' : 'Workout saved.');
     }
   });
 
@@ -152,10 +225,108 @@
     }
   });
 
+  function beginWorkoutEdit(entry, scope) {
+    const form = $('#workout-form');
+    form.reset();
+    Object.keys(entry).forEach(field => {
+      if (form.elements[field] && typeof form.elements[field].value === 'string') {
+        form.elements[field].value = entry[field] ?? '';
+      }
+    });
+    editingWorkout = { id: entry.id, scope };
+    $('#repeat-control').hidden = true;
+    $('#form-title').textContent = 'Edit workout';
+    $('#workout-submit').innerHTML = 'Save workout <span>↗</span>';
+    $('#cancel-edit').hidden = false;
+    syncRecurrenceControls();
+    form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    form.elements.name.focus({ preventScroll: true });
+  }
+
+  function beginRaceEdit(entry) {
+    const form = $('#race-form');
+    form.reset();
+    Object.keys(entry).forEach(field => {
+      if (form.elements[field] && typeof form.elements[field].value === 'string') {
+        form.elements[field].value = entry[field] ?? '';
+      }
+    });
+    editingRace = entry.id;
+    $('#race-form-title').textContent = 'Edit race';
+    $('#race-submit').innerHTML = 'Save race <span>↗</span>';
+    $('#cancel-race-edit').hidden = false;
+    form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    form.elements.name.focus({ preventScroll: true });
+  }
+
+  function openSeriesDialog(action, entry) {
+    pendingSeriesAction = { action, id: entry.id };
+    $('#series-dialog-title').textContent = action === 'edit' ? 'Edit recurring training' : 'Delete recurring training';
+    $('#series-dialog-copy').textContent = action === 'edit'
+      ? 'Choose which occurrences to update. Changing the date shifts the selected occurrences by the same number of days.'
+      : 'Choose which occurrences to remove.';
+    $('#series-dialog').showModal();
+  }
+
+  function addEvent(kind) {
+    const form = $(`#${kind}-form`);
+    if (kind === 'workout') resetWorkout();
+    else resetRace();
+    form.elements.date.value = selectedDate;
+    const filteredProfile = $('#profile-filter').value;
+    if (filteredProfile) form.elements.profileId.value = filteredProfile;
+    form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    form.elements.name.focus({ preventScroll: true });
+  }
+
   document.addEventListener('click', event => {
     const button = event.target.closest('[data-action]');
     if (!button) return;
     const { action, id: entryId } = button.dataset;
+    if (action === 'previous-month' || action === 'next-month') {
+      displayedMonth = new Date(displayedMonth.getFullYear(), displayedMonth.getMonth() + (action === 'next-month' ? 1 : -1), 1);
+      selectedDate = dateString(displayedMonth);
+      renderCalendar();
+      return;
+    }
+    if (action === 'today') {
+      displayedMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+      selectedDate = today;
+      renderCalendar();
+      return;
+    }
+    if (action === 'select-date') {
+      selectedDate = button.dataset.date;
+      const selected = new Date(`${selectedDate}T12:00:00`);
+      displayedMonth = new Date(selected.getFullYear(), selected.getMonth(), 1);
+      renderCalendar();
+      return;
+    }
+    if (action === 'add-workout' || action === 'add-race') {
+      addEvent(action === 'add-workout' ? 'workout' : 'race');
+      return;
+    }
+    if (action === 'cancel-series-dialog') {
+      pendingSeriesAction = null;
+      $('#series-dialog').close();
+      return;
+    }
+    if (action === 'apply-series-scope') {
+      if (!pendingSeriesAction) return;
+      const pending = pendingSeriesAction;
+      pendingSeriesAction = null;
+      $('#series-dialog').close();
+      const entry = state.workouts.find(item => item.id === pending.id);
+      if (!entry) return;
+      if (pending.action === 'edit') {
+        beginWorkoutEdit(entry, button.dataset.scope);
+      } else {
+        state.workouts = Tracker.deleteWorkoutScope(state.workouts, entry.id, button.dataset.scope);
+        if (editingWorkout && editingWorkout.id === entry.id) resetWorkout();
+        if (save()) notify('Recurring training deleted.');
+      }
+      return;
+    }
     if (action === 'delete-profile') {
       const profile = state.profiles.find(item => item.id === entryId);
       if (!profile || !confirm(`Delete ${profile.name} and all their workouts and races?`)) return;
@@ -172,30 +343,28 @@
     const entry = state[collection].find(item => item.id === entryId);
     if (!entry) return;
     if (action.startsWith('delete-')) {
+      if (kind === 'workout' && entry.seriesId) {
+        openSeriesDialog('delete', entry);
+        return;
+      }
       if (!confirm(`Delete ${entry.name}?`)) return;
-      state[collection] = state[collection].filter(item => item.id !== entryId);
-      if (editingWorkout === entryId) resetWorkout();
+      if (kind === 'workout') state.workouts = Tracker.deleteWorkoutScope(state.workouts, entryId, 'one');
+      else state.races = state.races.filter(item => item.id !== entryId);
+      if (editingWorkout && editingWorkout.id === entryId) resetWorkout();
       if (editingRace === entryId) resetRace();
       save();
     } else if (action.startsWith('edit-')) {
-      const form = $(`#${kind}-form`);
-      Object.keys(entry).forEach(field => {
-        if (form.elements[field]) form.elements[field].value = entry[field] ?? '';
-      });
       if (kind === 'workout') {
-        editingWorkout = entryId;
-        $('#form-title').textContent = 'Edit workout';
-        $('#workout-submit').innerHTML = 'Save workout <span>↗</span>';
-        $('#cancel-edit').hidden = false;
+        if (entry.seriesId) openSeriesDialog('edit', entry);
+        else beginWorkoutEdit(entry, 'one');
       } else {
-        editingRace = entryId;
-        $('#race-form-title').textContent = 'Edit race';
-        $('#race-submit').innerHTML = 'Save race <span>↗</span>';
-        $('#cancel-race-edit').hidden = false;
+        beginRaceEdit(entry);
       }
-      form.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      form.elements.name.focus({ preventScroll: true });
     }
+  });
+
+  $('#series-dialog').addEventListener('close', () => {
+    pendingSeriesAction = null;
   });
 
   $('#import-form').addEventListener('submit', async event => {

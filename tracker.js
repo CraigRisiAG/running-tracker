@@ -1,8 +1,103 @@
 (function (root) {
+  const dayMilliseconds = 24 * 60 * 60 * 1000;
+
   function number(value) {
     if (value === '' || value === null || value === undefined) return null;
     const result = Number(value);
     return Number.isFinite(result) && result >= 0 ? result : null;
+  }
+
+  function parseDate(value) {
+    const date = new Date(`${value}T00:00:00Z`);
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? date : null;
+  }
+
+  function dateString(date) {
+    return date.toISOString().slice(0, 10);
+  }
+
+  function recurrenceDates(startValue, endValue, frequency, weekdays = []) {
+    const start = parseDate(startValue);
+    const end = parseDate(endValue);
+    if (!start || !end || start > end) throw new RangeError('Choose a valid recurrence date range.');
+    if (!['daily', 'weekly', 'weekdays', 'biweekly', 'monthly'].includes(frequency)) {
+      throw new RangeError('Choose a valid repeat pattern.');
+    }
+
+    const selectedWeekdays = new Set(weekdays.map(Number));
+    if (frequency === 'weekdays' && (!selectedWeekdays.size || [...selectedWeekdays].some(day => !Number.isInteger(day) || day < 0 || day > 6))) {
+      throw new RangeError('Choose at least one weekday.');
+    }
+
+    const dates = [];
+    if (frequency === 'monthly') {
+      const startDay = start.getUTCDate();
+      const month = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1));
+      while (month <= end) {
+        const lastDay = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 0)).getUTCDate();
+        const occurrence = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth(), Math.min(startDay, lastDay)));
+        if (occurrence >= start && occurrence <= end) dates.push(dateString(occurrence));
+        month.setUTCMonth(month.getUTCMonth() + 1);
+      }
+      return dates;
+    }
+
+    const firstWeek = new Date(start);
+    firstWeek.setUTCDate(firstWeek.getUTCDate() - ((firstWeek.getUTCDay() + 6) % 7));
+    for (let date = new Date(start); date <= end; date.setUTCDate(date.getUTCDate() + 1)) {
+      const elapsedDays = Math.round((date - start) / dayMilliseconds);
+      const include = frequency === 'daily'
+        || (frequency === 'weekly' && elapsedDays % 7 === 0)
+        || (frequency === 'biweekly' && elapsedDays % 14 === 0)
+        || (frequency === 'weekdays'
+          && selectedWeekdays.has(date.getUTCDay())
+          && Math.floor((date - firstWeek) / (7 * dayMilliseconds)) >= 0);
+      if (include) dates.push(dateString(date));
+    }
+    return dates;
+  }
+
+  function monthGrid(year, month) {
+    const first = new Date(Date.UTC(year, month, 1));
+    const firstDay = new Date(first);
+    firstDay.setUTCDate(firstDay.getUTCDate() - ((firstDay.getUTCDay() + 6) % 7));
+    return Array.from({ length: 42 }, (_, index) => {
+      const date = new Date(firstDay);
+      date.setUTCDate(date.getUTCDate() + index);
+      return dateString(date);
+    });
+  }
+
+  function updateWorkoutScope(workouts, targetId, updated, scope) {
+    const target = workouts.find(workout => workout.id === targetId);
+    if (!target) return workouts;
+    const seriesId = target.seriesId;
+    if (!seriesId || scope === 'one') {
+      return workouts.map(workout => {
+        if (workout.id !== targetId) return workout;
+        const result = { ...workout, ...updated, id: workout.id };
+        delete result.seriesId;
+        return result;
+      });
+    }
+
+    const dayOffset = Math.round((parseDate(updated.date) - parseDate(target.date)) / dayMilliseconds);
+    return workouts.map(workout => {
+      if (workout.seriesId !== seriesId || (scope === 'future' && workout.date < target.date)) return workout;
+      const date = parseDate(workout.date);
+      date.setUTCDate(date.getUTCDate() + dayOffset);
+      return { ...workout, ...updated, id: workout.id, date: dateString(date), seriesId };
+    });
+  }
+
+  function deleteWorkoutScope(workouts, targetId, scope) {
+    const target = workouts.find(workout => workout.id === targetId);
+    if (!target) return workouts;
+    if (!target.seriesId || scope === 'one') return workouts.filter(workout => workout.id !== targetId);
+    return workouts.filter(workout => {
+      if (workout.seriesId !== target.seriesId) return true;
+      return scope === 'future' && workout.date < target.date;
+    });
   }
 
   function totals(profiles, workouts, races) {
@@ -31,7 +126,15 @@
     return distance;
   }
 
-  const api = { number, totals, distanceKm };
+  const api = {
+    number,
+    recurrenceDates,
+    monthGrid,
+    updateWorkoutScope,
+    deleteWorkoutScope,
+    totals,
+    distanceKm
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Tracker = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
