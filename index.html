@@ -20,16 +20,12 @@
       <div class="intro-mark" aria-hidden="true">↗</div>
     </section>
 
-    <section class="overview" aria-labelledby="overview-title">
-      <div class="section-heading"><div><p class="eyebrow">THE BIG PICTURE</p><h2 id="overview-title">Team overview</h2></div><span class="muted">Across all profiles · all time</span></div>
-      <div class="metrics">
-        <article class="metric"><span>RUNNERS</span><strong id="metric-runners">0</strong><small>on the roster</small></article>
-        <article class="metric"><span>PLANNED DISTANCE</span><strong><span id="metric-planned">0</span> <em>km</em></strong><small>across all workouts</small></article>
-        <article class="metric"><span>ACTUAL DISTANCE</span><strong><span id="metric-actual">0</span> <em>km</em></strong><small>logged by your team</small></article>
-        <article class="metric"><span>RACES</span><strong id="metric-races">0</strong><small>on the calendar</small></article>
-      </div>
-    </section>
+    <nav class="tab-nav" role="tablist" aria-label="Running tracker views">
+      <button id="calendar-tab" class="tab-button active" type="button" role="tab" aria-selected="true" aria-controls="calendar-view" data-tab="calendar">Calendar</button>
+      <button id="dashboard-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="dashboard-view" data-tab="dashboard" tabindex="-1">Dashboard</button>
+    </nav>
 
+    <section id="calendar-view" class="tab-panel" role="tabpanel" aria-labelledby="calendar-tab">
     <div class="content-grid">
       <div class="main-column">
         <section class="panel calendar-panel" aria-labelledby="calendar-title">
@@ -39,16 +35,12 @@
             <div class="calendar-actions"><span id="selected-date-label"></span><button type="button" class="button button-green" data-action="add-workout">+ Training</button><button type="button" class="button button-outline" data-action="add-race">+ Race</button></div>
           </div>
           <div class="calendar-legend" aria-label="Calendar key">
-            <span><i class="legend-future"></i>Future date</span><span><i class="legend-workout"></i>Training</span><span><i class="legend-race"></i>Race</span><span><i class="legend-missed"></i>Missed (no actual logged)</span><span><i class="legend-complete"></i>Actual logged</span>
+            <span><i class="legend-future"></i>Future date</span><span><i class="legend-upcoming"></i>Upcoming training</span><span><i class="legend-workout"></i>Training</span><span><i class="legend-race"></i>Race</span><span><i class="legend-missed"></i>Missed (no actual logged)</span><span><i class="legend-complete"></i>Actual logged</span>
           </div>
           <div class="calendar-scroll">
             <div class="calendar-weekdays" aria-hidden="true"><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span></div>
             <div id="calendar" class="month-grid" role="grid" aria-labelledby="calendar-month-label"></div>
           </div>
-        </section>
-        <section class="panel" aria-labelledby="analysis-title">
-          <div class="section-heading"><div><p class="eyebrow">BETTER TOGETHER</p><h2 id="analysis-title">Runner breakdown</h2><p class="section-copy">See planned versus actual distance for every runner.</p></div></div>
-          <div id="breakdown"></div>
         </section>
       </div>
       <aside class="side-column">
@@ -110,6 +102,32 @@
         </section>
       </aside>
     </div>
+    </section>
+
+    <section id="dashboard-view" class="tab-panel dashboard-view" role="tabpanel" aria-labelledby="dashboard-tab" hidden>
+      <section class="overview" aria-labelledby="overview-title">
+        <div class="section-heading"><div><p class="eyebrow">THE BIG PICTURE</p><h2 id="overview-title">Team overview</h2></div><span class="muted">Across all profiles · all time</span></div>
+        <div class="metrics">
+          <article class="metric"><span>RUNNERS</span><strong id="metric-runners">0</strong><small>on the roster</small></article>
+          <article class="metric"><span>PLANNED DISTANCE</span><strong><span id="metric-planned">0</span> <em>km</em></strong><small>across all workouts</small></article>
+          <article class="metric"><span>ACTUAL DISTANCE</span><strong><span id="metric-actual">0</span> <em>km</em></strong><small>logged by your team</small></article>
+          <article class="metric"><span>RACES</span><strong id="metric-races">0</strong><small>on the calendar</small></article>
+        </div>
+      </section>
+      <section class="panel mileage-panel" aria-labelledby="mileage-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">MILES IN MOTION</p><h2 id="mileage-title">Actual mileage</h2><p class="section-copy">Monthly planned and completed distance over the last 12 months.</p></div>
+          <label class="filter-label">Runner <select id="dashboard-profile-filter" aria-label="Filter dashboard mileage by runner"><option value="">All runners</option></select></label>
+        </div>
+        <p id="mileage-summary" class="mileage-summary"></p>
+        <div class="mileage-legend"><span><i class="planned-key"></i>Planned</span><span><i class="actual-key"></i>Actual</span></div>
+        <div id="actual-mileage-chart" class="month-bars" aria-live="polite"></div>
+      </section>
+      <section class="panel" aria-labelledby="analysis-title">
+        <div class="section-heading"><div><p class="eyebrow">BETTER TOGETHER</p><h2 id="analysis-title">Runner breakdown</h2><p class="section-copy">All-time planned versus actual distance for every runner.</p></div></div>
+        <div id="breakdown"></div>
+      </section>
+    </section>
     <footer>MADE FOR THE MILES AHEAD <span>↗</span></footer>
   </main>
   <dialog id="series-dialog" aria-labelledby="series-dialog-title">

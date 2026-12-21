@@ -10,9 +10,9 @@ Install Node.js, then run the app from this folder:
 npm start
 ```
 
-Open [http://127.0.0.1:4173](http://127.0.0.1:4173) in a modern browser. Stop the local server with `Ctrl+C`. Add a runner, select a calendar date, then choose **+ Training** or **+ Race**. Month navigation and the runner filter help you browse the schedule. Future dates, training, races, missed workouts, and workouts with actual results have distinct calendar colours.
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173) in a modern browser. Stop the local server with `Ctrl+C`. Add a runner, select a calendar date, then choose **+ Training** or **+ Race**. Month navigation and the runner filter help you browse the schedule. Future dates and upcoming recurring events are shown distinctly from training, races, missed workouts, and workouts with actual results. Use the × on a calendar event to delete it; recurring events offer occurrence, future-occurrence, or whole-series deletion.
 
-Training can repeat daily, weekly, on selected weekdays, every two weeks, or monthly through a chosen end date. Edit or delete a recurring workout occurrence, that occurrence and later ones, or its entire series. Actual distance and time are logged separately on each occurrence.
+Training can repeat daily, weekly, on selected weekdays, every two weeks, or monthly through a chosen end date. Future occurrences are created as upcoming events in the calendar. Actual distance and time are logged separately on each occurrence. Open the **Dashboard** tab for all-time team totals, runner breakdowns, and monthly planned-versus-actual mileage for the last 12 months.
 
 Data is saved in this browser on this device. Clearing browser data removes it; it does not automatically sync between browsers or devices.
 

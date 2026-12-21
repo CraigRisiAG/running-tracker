@@ -113,6 +113,17 @@
     });
   }
 
+  function monthlyMileage(workouts, monthKeys) {
+    const totalsByMonth = new Map(monthKeys.map(month => [month, { month, planned: 0, actual: 0 }]));
+    workouts.forEach(workout => {
+      const month = totalsByMonth.get(workout.date.slice(0, 7));
+      if (!month) return;
+      month.planned += number(workout.plannedDistance) || 0;
+      month.actual += number(workout.actualDistance) || 0;
+    });
+    return monthKeys.map(month => totalsByMonth.get(month));
+  }
+
   function distanceKm(points) {
     let distance = 0;
     for (let i = 1; i < points.length; i++) {
@@ -133,6 +144,7 @@
     updateWorkoutScope,
     deleteWorkoutScope,
     totals,
+    monthlyMileage,
     distanceKm
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

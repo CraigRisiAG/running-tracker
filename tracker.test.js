@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { number, recurrenceDates, monthGrid, updateWorkoutScope, deleteWorkoutScope, totals, distanceKm } = require('./tracker');
+const { number, recurrenceDates, monthGrid, updateWorkoutScope, deleteWorkoutScope, totals, monthlyMileage, distanceKm } = require('./tracker');
 
 test('empty values remain distinct from zero', () => {
   assert.equal(number(''), null);
@@ -21,6 +21,18 @@ test('summarises planned and actual distances independently for each runner', ()
   ]);
 });
 
+test('summarises planned and actual mileage by month without counting missing actuals', () => {
+  assert.deepEqual(monthlyMileage([
+    { date: '2024-01-03', plannedDistance: 8, actualDistance: 7 },
+    { date: '2024-01-10', plannedDistance: 5, actualDistance: null },
+    { date: '2024-02-02', plannedDistance: 4, actualDistance: 4.5 },
+    { date: '2023-12-30', plannedDistance: 10, actualDistance: 9 }
+  ], ['2024-01', '2024-02']), [
+    { month: '2024-01', planned: 13, actual: 7 },
+    { month: '2024-02', planned: 4, actual: 4.5 }
+  ]);
+});
+
 test('calculates GPX track distance without joining separate segments', () => {
   const points = [{ lat: 0, lon: 0, segment: 0 }, { lat: 0, lon: 1, segment: 0 }, { lat: 0, lon: 20, segment: 1 }, { lat: 0, lon: 21, segment: 1 }];
   assert.ok(Math.abs(distanceKm(points) - 222.39) < 0.1);
@@ -33,6 +45,9 @@ test('generates recurrence dates for selected weekdays and month-end dates', () 
   ]);
   assert.deepEqual(recurrenceDates('2024-01-03', '2024-01-17', 'weekly'), [
     '2024-01-03', '2024-01-10', '2024-01-17'
+  ]);
+  assert.deepEqual(recurrenceDates('2027-01-05', '2027-01-19', 'weekly'), [
+    '2027-01-05', '2027-01-12', '2027-01-19'
   ]);
   assert.deepEqual(recurrenceDates('2024-01-31', '2024-03-31', 'monthly'), [
     '2024-01-31', '2024-02-29', '2024-03-31'

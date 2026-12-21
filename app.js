@@ -72,17 +72,18 @@
       if (date === today) classes.push('today');
       if (date === selectedDate) classes.push('selected');
       const events = (eventsByDate.get(date) || []).sort((a, b) => a.name.localeCompare(b.name));
-      const eventMarkup = events.slice(0, 3).map(entry => {
+      const eventMarkup = events.map(entry => {
         const profile = state.profiles.find(item => item.id === entry.profileId);
         if (entry.kind === 'race') {
-          return `<div class="calendar-event race"><button type="button" class="calendar-event-main" data-action="edit-race" data-id="${escape(entry.id)}" aria-label="Edit race ${escape(entry.name)}"><span class="event-label">RACE</span><strong>${escape(entry.name)}</strong><small>${format(entry.distance)} km · ${escape(profile ? profile.name : 'Unknown runner')}</small></button><button type="button" class="event-delete" data-action="delete-race" data-id="${escape(entry.id)}" aria-label="Delete race ${escape(entry.name)}">×</button></div>`;
+          return `<div class="calendar-event race"><button type="button" class="calendar-event-main" data-action="edit-race" data-id="${escape(entry.id)}" aria-label="Edit race ${escape(entry.name)}"><span class="event-label">RACE</span><strong>${escape(entry.name)}</strong><small>${format(entry.distance)} km · ${escape(profile ? profile.name : 'Unknown runner')}</small></button><button type="button" class="event-delete" data-action="delete-race" data-id="${escape(entry.id)}" aria-label="Delete race ${escape(entry.name)}" title="Delete race">×</button></div>`;
         }
 
         const hasActual = entry.actualDistance !== null && entry.actualDistance !== undefined
           || entry.actualMinutes !== null && entry.actualMinutes !== undefined;
         const missed = date < today && !hasActual;
-        const status = missed ? 'missed' : hasActual ? 'complete' : 'workout';
-        const statusLabel = missed ? 'MISSED' : hasActual ? 'ACTUAL LOGGED' : 'TRAINING';
+        const upcoming = date > today && !hasActual;
+        const status = missed ? 'missed' : hasActual ? 'complete' : upcoming ? 'upcoming' : 'workout';
+        const statusLabel = missed ? 'MISSED' : hasActual ? 'ACTUAL LOGGED' : upcoming ? 'UPCOMING' : 'TRAINING';
         const plan = [
           entry.plannedDistance === null || entry.plannedDistance === undefined ? null : `${format(entry.plannedDistance)} km`,
           entry.plannedMinutes === null || entry.plannedMinutes === undefined ? null : `${format(entry.plannedMinutes)} min`
@@ -91,18 +92,43 @@
           entry.actualDistance === null || entry.actualDistance === undefined ? null : `${format(entry.actualDistance)} km`,
           entry.actualMinutes === null || entry.actualMinutes === undefined ? null : `${format(entry.actualMinutes)} min`
         ].filter(Boolean).join(' · ') || '—';
-        return `<div class="calendar-event ${status}"><button type="button" class="calendar-event-main" data-action="edit-workout" data-id="${escape(entry.id)}" aria-label="Edit training ${escape(entry.name)}"><span class="event-label">${statusLabel}</span><strong>${escape(entry.name)}</strong><small>Plan ${plan}</small><small>${escape(profile ? profile.name : 'Unknown runner')} · Actual ${actual}</small></button><button type="button" class="event-delete" data-action="delete-workout" data-id="${escape(entry.id)}" aria-label="Delete training ${escape(entry.name)}">×</button></div>`;
+        return `<div class="calendar-event ${status}"><button type="button" class="calendar-event-main" data-action="edit-workout" data-id="${escape(entry.id)}" aria-label="Edit training ${escape(entry.name)}"><span class="event-label">${statusLabel}</span><strong>${escape(entry.name)}</strong><small>Plan ${plan}</small><small>${escape(profile ? profile.name : 'Unknown runner')} · Actual ${actual}</small></button><button type="button" class="event-delete" data-action="delete-workout" data-id="${escape(entry.id)}" aria-label="Delete training ${escape(entry.name)}" title="Delete training">×</button></div>`;
       }).join('');
-      const overflow = events.length > 3 ? `<span class="calendar-more">+${events.length - 3} more</span>` : '';
-      return `<section class="${classes.join(' ')}" role="gridcell" aria-selected="${date === selectedDate}"><button type="button" class="day-select" data-action="select-date" data-date="${date}" aria-label="Select ${escape(displayDate(date))}" aria-pressed="${date === selectedDate}"><span>${current.getDate()}</span></button><div class="day-events">${eventMarkup}${overflow}</div></section>`;
+      return `<section class="${classes.join(' ')}" role="gridcell" aria-selected="${date === selectedDate}"><button type="button" class="day-select" data-action="select-date" data-date="${date}" aria-label="Select ${escape(displayDate(date))}" aria-pressed="${date === selectedDate}"><span>${current.getDate()}</span></button><div class="day-events">${eventMarkup}</div></section>`;
+    }).join('');
+  }
+
+  function renderDashboard() {
+    const selectedProfile = $('#dashboard-profile-filter').value;
+    const currentMonth = new Date(`${today}T12:00:00`);
+    const monthDates = Array.from({ length: 12 }, (_, index) => new Date(
+      currentMonth.getFullYear(),
+      currentMonth.getMonth() - 11 + index,
+      1
+    ));
+    const monthKeys = monthDates.map(date => dateString(date).slice(0, 7));
+    const workouts = state.workouts.filter(workout => !selectedProfile || workout.profileId === selectedProfile);
+    const mileage = Tracker.monthlyMileage(workouts, monthKeys);
+    const maxDistance = Math.max(0, ...mileage.map(month => Math.max(month.planned, month.actual))) || 1;
+    const actualTotal = mileage.reduce((sum, month) => sum + month.actual, 0);
+    const profileName = state.profiles.find(profile => profile.id === selectedProfile)?.name;
+    $('#mileage-summary').textContent = `${format(actualTotal)} km actual distance logged in the last 12 months${profileName ? ` for ${profileName}` : ' across all runners'}.`;
+    $('#actual-mileage-chart').innerHTML = mileage.map((month, index) => {
+      const monthLabel = monthDates[index].toLocaleDateString(undefined, { month: 'short', year: '2-digit' });
+      const plannedWidth = Math.min(100, (month.planned / maxDistance) * 100);
+      const actualWidth = Math.min(100, (month.actual / maxDistance) * 100);
+      return `<div class="month-bar-row"><span class="month-bar-label">${escape(monthLabel)}</span><div class="month-bar-pair"><div class="bar-track" aria-label="${format(month.planned)} km planned"><span class="planned-bar" style="width:${plannedWidth}%"></span></div><div class="bar-track" aria-label="${format(month.actual)} km actual"><span class="actual-bar" style="width:${actualWidth}%"></span></div></div><span class="month-bar-values"><strong>${format(month.actual)} km</strong><small>Plan ${format(month.planned)} km</small></span></div>`;
     }).join('');
   }
 
   function render() {
     const currentFilter = $('#profile-filter').value;
+    const currentDashboardFilter = $('#dashboard-profile-filter').value;
     const options = state.profiles.map(profile => `<option value="${escape(profile.id)}">${escape(profile.name)}</option>`).join('');
     $('#profile-filter').innerHTML = '<option value="">All runners</option>' + options;
     $('#profile-filter').value = state.profiles.some(profile => profile.id === currentFilter) ? currentFilter : '';
+    $('#dashboard-profile-filter').innerHTML = '<option value="">All runners</option>' + options;
+    $('#dashboard-profile-filter').value = state.profiles.some(profile => profile.id === currentDashboardFilter) ? currentDashboardFilter : '';
     document.querySelectorAll('.profile-select').forEach(select => {
       const selected = select.value;
       select.innerHTML = '<option value="">Select a runner</option>' + options;
@@ -120,9 +146,11 @@
     $('#metric-races').textContent = state.races.length;
     $('#breakdown').innerHTML = breakdown.length ? `<div class="breakdown-header"><span>RUNNER</span><span>PLANNED</span><span>ACTUAL</span><span>RACES</span></div>` + breakdown.map(item => `
       <div class="breakdown-row"><span><span class="avatar">${escape(item.profile.name.trim().charAt(0).toUpperCase())}</span> <strong>${escape(item.profile.name)}</strong></span><span>${format(item.planned)} km</span><span>${format(item.actual)} km</span><span>${item.races}</span></div>`).join('') : '<div class="empty-state compact">Your runners’ progress will show up here.</div>';
+    renderDashboard();
     renderCalendar();
   }
 
+  $('#dashboard-profile-filter').addEventListener('change', renderDashboard);
   $('#profile-form').addEventListener('submit', event => {
     event.preventDefault();
     const name = event.currentTarget.elements.name.value.trim();
@@ -279,7 +307,25 @@
     form.elements.name.focus({ preventScroll: true });
   }
 
+  function selectTab(selectedTab) {
+    const showCalendar = selectedTab === 'calendar';
+    $('#calendar-view').hidden = !showCalendar;
+    $('#dashboard-view').hidden = showCalendar;
+    document.querySelectorAll('[data-tab]').forEach(tab => {
+      const selected = tab.dataset.tab === selectedTab;
+      tab.classList.toggle('active', selected);
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+    });
+    if (!showCalendar) renderDashboard();
+  }
+
   document.addEventListener('click', event => {
+    const tab = event.target.closest('[data-tab]');
+    if (tab) {
+      selectTab(tab.dataset.tab);
+      return;
+    }
     const button = event.target.closest('[data-action]');
     if (!button) return;
     const { action, id: entryId } = button.dataset;
