@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { number, recurrenceDates, monthGrid, updateWorkoutScope, deleteWorkoutScope, raceParticipants, removeRaceParticipant, saveMeasurement, deleteMeasurement, totals, monthlyMileage, distanceKm } = require('./tracker');
+const { getPlans, createSchedule } = require('./training-plans');
 
 test('empty values remain distinct from zero', () => {
   assert.equal(number(''), null);
@@ -74,6 +75,35 @@ test('editing and deleting a runner measurement preserves the rest of the dated 
     { id: 'latest', date: '2026-02-01', weight: 69 }
   ]);
   assert.equal(profile.measurements[1].weight, 70);
+});
+
+test('training guide schedules editable workouts backwards from race day for one runner', () => {
+  const { plan, workouts } = createSchedule('10k-beginner', '2027-06-06', 'runner-a');
+  assert.equal(getPlans().length, 8);
+  assert.equal(plan.weeks, 8);
+  assert.equal(plan.runsPerWeek, 3);
+  assert.equal(workouts.length, 23);
+  assert.equal(workouts.filter(workout => workout.trainingPlanWeek === 1).length, 3);
+  assert.equal(workouts.filter(workout => workout.trainingPlanWeek === 8).length, 2);
+  assert.equal(workouts.filter(workout => workout.trainingPlanWeek === 1)
+    .reduce((sum, workout) => sum + workout.plannedDistance, 0), 12);
+  assert.ok(workouts.every(workout => workout.profileId === 'runner-a'
+    && workout.date < '2027-06-06'
+    && workout.actualDistance === null
+    && workout.actualMinutes === null));
+  assert.equal(workouts[0].date, '2027-04-11');
+  assert.equal(workouts[workouts.length - 1].date, '2027-06-04');
+});
+
+test('ultra guide accepts 50 to 100 km and rejects distances outside that range', () => {
+  const lowerBound = createSchedule('ultra-beginner', '2027-12-05', 'runner-b', 50);
+  const { plan, workouts } = createSchedule('ultra-intermediate', '2027-12-05', 'runner-b', 100);
+  assert.equal(lowerBound.plan.targetDistance, 50);
+  assert.equal(plan.targetDistance, 100);
+  assert.equal(plan.weeks, 20);
+  assert.ok(workouts.every(workout => workout.date < '2027-12-05'));
+  assert.throws(() => createSchedule('ultra-beginner', '2027-12-05', 'runner-b', 49), /50 and 100/);
+  assert.throws(() => createSchedule('ultra-beginner', '2027-12-05', 'runner-b', 101), /50 and 100/);
 });
 
 test('calculates GPX track distance without joining separate segments', () => {

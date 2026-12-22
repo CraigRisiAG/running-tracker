@@ -7,6 +7,7 @@
   <title>Strideboard — Running tracker</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="tracker.js"></script>
+  <script defer src="training-plans.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -24,6 +25,7 @@
       <button id="calendar-tab" class="tab-button active" type="button" role="tab" aria-selected="true" aria-controls="calendar-view" data-tab="calendar">Calendar</button>
       <button id="dashboard-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="dashboard-view" data-tab="dashboard" tabindex="-1">Dashboard</button>
       <button id="runners-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="runners-view" data-tab="runners" tabindex="-1">Runners</button>
+      <button id="training-guide-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="training-guide-view" data-tab="training-guide" tabindex="-1">Training Guide</button>
     </nav>
 
     <section id="calendar-view" class="tab-panel" role="tabpanel" aria-labelledby="calendar-tab">
@@ -125,6 +127,24 @@
           <div id="measurement-history" class="measurement-history"></div>
         </section>
       </div>
+    </section>
+
+    <section id="training-guide-view" class="tab-panel training-guide-view" role="tabpanel" aria-labelledby="training-guide-tab" hidden>
+      <section class="panel guide-panel" aria-labelledby="guide-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">YOUR NEXT GOAL</p><h2 id="guide-title">Training Guide</h2><p class="section-copy">Choose a distance, level, runner, and race date. The plan will schedule sessions backwards from race day.</p></div>
+        </div>
+        <form id="training-plan-form" class="guide-form">
+          <label>Plan<select id="training-plan-select" name="planId" required></select></label>
+          <label>Runner<select id="plan-profile-select" name="profileId" required></select></label>
+          <label>Race day<input id="plan-race-date" name="raceDate" type="date" required></label>
+          <label id="ultra-distance-field" hidden>Ultra goal distance <span>(50–100 km; 90 km is Comrades-inspired)</span><input id="ultra-distance" name="ultraDistance" type="number" min="50" max="100" step="0.1" value="90"></label>
+          <label class="guide-checkbox"><input type="checkbox" name="includeRace" checked> Add the goal race to the calendar</label>
+          <div id="training-plan-preview" class="training-plan-preview" aria-live="polite"></div>
+          <button id="import-training-plan" type="submit" class="button button-green">Import plan to calendar <span>↗</span></button>
+        </form>
+        <p class="guide-note">Plans are general, editable schedules rather than individualized coaching. Beginner-friendly plans assume an existing running base; choose an ultra target appropriate to your experience.</p>
+      </section>
     </section>
 
     <section id="dashboard-view" class="tab-panel dashboard-view" role="tabpanel" aria-labelledby="dashboard-tab" hidden>

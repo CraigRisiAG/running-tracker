@@ -176,6 +176,75 @@
     }).join('') : '<p class="measurement-empty">No measurements recorded yet.</p>';
   }
 
+  function shiftDate(value, days) {
+    const date = new Date(`${value}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+  }
+
+  function renderTrainingGuide() {
+    const planSelect = $('#training-plan-select');
+    const profileSelect = $('#plan-profile-select');
+    const currentProfile = profileSelect.value;
+    if (!planSelect.options.length) {
+      planSelect.innerHTML = TrainingPlans.getPlans()
+        .map(plan => `<option value="${escape(plan.id)}">${escape(plan.label)}</option>`)
+        .join('');
+    }
+
+    const profileOptions = state.profiles
+      .map(profile => `<option value="${escape(profile.id)}">${escape(profile.name)}</option>`)
+      .join('');
+    profileSelect.innerHTML = '<option value="">Select a runner</option>' + profileOptions;
+    if (state.profiles.some(profile => profile.id === currentProfile)) profileSelect.value = currentProfile;
+
+    const planId = planSelect.value;
+    const raceDateInput = $('#plan-race-date');
+    const ultraField = $('#ultra-distance-field');
+    const ultraInput = $('#ultra-distance');
+    const importButton = $('#import-training-plan');
+    const preview = $('#training-plan-preview');
+    const ultraDistance = Number(ultraInput.value);
+    let plan;
+    try {
+      plan = TrainingPlans.getPlan(planId, ultraDistance);
+    } catch (error) {
+      ultraField.hidden = planId.indexOf('ultra-') !== 0;
+      importButton.disabled = true;
+      preview.innerHTML = `<p>${escape(error.message)}</p>`;
+      return;
+    }
+
+    ultraField.hidden = plan.target !== 'ultra';
+    ultraInput.required = plan.target === 'ultra';
+    const minimumRaceDate = shiftDate(today, plan.weeks * 7 + 1);
+    raceDateInput.min = minimumRaceDate;
+    const profileId = profileSelect.value;
+    const profile = state.profiles.find(item => item.id === profileId);
+    const raceDate = raceDateInput.value;
+    const distanceLabel = `${format(plan.targetDistance)} km`;
+
+    if (!profile || !raceDate) {
+      preview.innerHTML = `<h3>${escape(plan.label)} · ${distanceLabel}</h3><p>${plan.weeks} weeks · ${plan.runsPerWeek} runs per week · ${escape(plan.description)}</p><p>Select a runner and a race date at least ${plan.weeks} weeks away to preview the schedule.</p>`;
+      importButton.disabled = true;
+      return;
+    }
+
+    try {
+      const { workouts } = TrainingPlans.createSchedule(planId, raceDate, profileId, ultraDistance);
+      if (!workouts.length || workouts[0].date <= today) {
+        throw new RangeError('Choose a race date far enough away for the full plan to start in the future.');
+      }
+      const longRuns = workouts.filter(workout => workout.name.indexOf('Long run') === 0);
+      const longestRun = Math.max(0, ...longRuns.map(workout => workout.plannedDistance));
+      preview.innerHTML = `<h3>${escape(plan.label)} · ${distanceLabel}</h3><p>${plan.weeks} weeks · ${plan.runsPerWeek} runs per week · ${workouts.length} planned sessions for ${escape(profile.name)}.</p><p>Schedule: ${escape(displayDate(workouts[0].date))} to ${escape(displayDate(workouts[workouts.length - 1].date))}. Longest planned run: ${format(longestRun)} km. Race day: ${escape(displayDate(raceDate))}.</p><p>${escape(plan.description)}</p>`;
+      importButton.disabled = false;
+    } catch (error) {
+      preview.innerHTML = `<h3>${escape(plan.label)} · ${distanceLabel}</h3><p>${escape(error.message)}</p>`;
+      importButton.disabled = true;
+    }
+  }
+
   function render() {
     const currentFilter = $('#profile-filter').value;
     const currentDashboardFilter = $('#dashboard-profile-filter').value;
@@ -210,9 +279,51 @@
     renderRunnerTab();
     renderDashboard();
     renderCalendar();
+    renderTrainingGuide();
   }
 
   $('#dashboard-profile-filter').addEventListener('change', renderDashboard);
+  $('#training-plan-form').addEventListener('input', renderTrainingGuide);
+  $('#training-plan-form').addEventListener('change', renderTrainingGuide);
+  $('#training-plan-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const planId = form.elements.planId.value;
+    const profileId = form.elements.profileId.value;
+    const raceDate = form.elements.raceDate.value;
+    const ultraDistance = Number(form.elements.ultraDistance.value);
+    const profile = state.profiles.find(item => item.id === profileId);
+
+    try {
+      if (!profile) throw new RangeError('Choose a runner for this plan.');
+      const { plan, workouts } = TrainingPlans.createSchedule(planId, raceDate, profileId, ultraDistance);
+      if (!workouts.length || workouts[0].date <= today) {
+        throw new RangeError('Choose a race date far enough away for the full plan to start in the future.');
+      }
+
+      state.workouts.push(...workouts.map(workout => ({ ...workout, id: id() })));
+      if (form.elements.includeRace.checked) {
+        state.races.push({
+          id: id(),
+          profileIds: [profileId],
+          name: `${format(plan.targetDistance)} km goal race`,
+          date: raceDate,
+          distance: plan.targetDistance
+        });
+      }
+
+      selectedDate = workouts[0].date;
+      const firstWorkoutDate = new Date(`${selectedDate}T12:00:00`);
+      displayedMonth = new Date(firstWorkoutDate.getFullYear(), firstWorkoutDate.getMonth(), 1);
+      $('#profile-filter').value = profileId;
+      if (save()) {
+        selectTab('calendar');
+        notify(`Imported ${workouts.length} training sessions for ${profile.name}${form.elements.includeRace.checked ? ', with a goal race' : ''}.`);
+      }
+    } catch (error) {
+      notify(error.message || 'Could not import this training plan.');
+    }
+  });
   $('#profile-form').addEventListener('submit', event => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -468,7 +579,7 @@
   }
 
   function selectTab(selectedTab) {
-    ['calendar', 'dashboard', 'runners'].forEach(name => {
+    ['calendar', 'dashboard', 'runners', 'training-guide'].forEach(name => {
       $(`#${name}-view`).hidden = name !== selectedTab;
     });
     document.querySelectorAll('[data-tab]').forEach(tab => {
@@ -479,6 +590,7 @@
     });
     if (selectedTab === 'dashboard') renderDashboard();
     if (selectedTab === 'runners') renderRunnerTab();
+    if (selectedTab === 'training-guide') renderTrainingGuide();
   }
 
   function beginMeasurementEdit(profile, measurement) {

@@ -69,6 +69,19 @@ footer{padding:35px 0;color:#b5c0b6;font-size:9px;letter-spacing:1.2px;font-weig
 .measurement-record-actions button:hover{color:#294533}
 .measurement-values{display:flex;flex-wrap:wrap;gap:5px}
 .measurement-value{padding:5px 7px;border-radius:5px;background:#f3f6f0;color:#617463;font-size:10px}
+.training-guide-view{max-width:980px}
+.guide-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
+.guide-form label{display:grid;align-content:start;gap:7px;color:#455e4d;font-size:11px;font-weight:700}
+.guide-form label span{color:#8a978d;font-size:10px;font-weight:400}
+.guide-form select,.guide-form input{width:100%}
+.guide-form .guide-checkbox{display:flex;align-items:center;gap:8px;align-self:center;grid-column:1/-1;color:#586e5e;font-weight:500}
+.guide-form .guide-checkbox input{width:auto;margin:0}
+.guide-form button:disabled{cursor:not-allowed;opacity:.55}
+.training-plan-preview{grid-column:1/-1;padding:16px;border:1px solid #e4ebdf;border-radius:8px;background:#f8faf6}
+.training-plan-preview h3{margin:0 0 6px;color:#344d3c;font-size:14px}
+.training-plan-preview p{margin:5px 0;color:#718078;font-size:11px;line-height:1.55}
+.guide-form>button{grid-column:1/-1;text-align:left}
+.guide-note{margin:16px 0 0;color:#89968b;font-size:10px;line-height:1.6}
 .calendar-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-bottom:1px solid #edf0ea}
 .month-nav,.calendar-actions{display:flex;align-items:center;gap:9px}
 .month-nav h3{min-width:150px;margin:0;text-align:center;font-family:"DM Serif Display",Georgia,serif;font-size:20px;font-weight:400}
@@ -134,5 +147,5 @@ footer{padding:35px 0;color:#b5c0b6;font-size:9px;letter-spacing:1.2px;font-weig
 @media(max-width:850px){.content-grid{grid-template-columns:1fr}.side-column{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:850px){.runner-page-grid{grid-template-columns:1fr}}
 @media(max-width:850px){.calendar-day{min-height:118px}}
-@media(max-width:520px){.topbar{height:64px}.top-note,.intro-mark{display:none}.intro{padding:38px 0 32px}.side-column{grid-template-columns:1fr}.section-heading{flex-wrap:wrap}.muted{padding-top:0}.calendar-entry{gap:8px;align-items:flex-start}.entry-actions{flex-direction:column;gap:0}.breakdown-header,.breakdown-row{grid-template-columns:1.5fr 1fr 1fr .6fr;gap:5px}.breakdown-row .avatar{display:none}.panel{padding:19px}.calendar-toolbar{align-items:flex-start;flex-direction:column}.calendar-actions{justify-content:flex-start}.calendar-actions>span{width:100%}.month-nav h3{min-width:120px}.calendar-legend{gap:7px 10px}}
+@media(max-width:520px){.topbar{height:64px}.top-note,.intro-mark{display:none}.intro{padding:38px 0 32px}.side-column{grid-template-columns:1fr}.section-heading{flex-wrap:wrap}.muted{padding-top:0}.calendar-entry{gap:8px;align-items:flex-start}.entry-actions{flex-direction:column;gap:0}.breakdown-header,.breakdown-row{grid-template-columns:1.5fr 1fr 1fr .6fr;gap:5px}.breakdown-row .avatar{display:none}.panel{padding:19px}.calendar-toolbar{align-items:flex-start;flex-direction:column}.calendar-actions{justify-content:flex-start}.calendar-actions>span{width:100%}.month-nav h3{min-width:120px}.calendar-legend{gap:7px 10px}.guide-form{grid-template-columns:1fr}.training-plan-preview,.guide-form>button{grid-column:auto}}
 @media(max-width:520px){.month-bar-row{grid-template-columns:48px minmax(65px,1fr) 82px;gap:7px}.month-bar-values small{font-size:8px}}
