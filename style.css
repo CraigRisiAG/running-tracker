@@ -82,6 +82,9 @@ footer{padding:35px 0;color:#b5c0b6;font-size:9px;letter-spacing:1.2px;font-weig
 .training-plan-preview p{margin:5px 0;color:#718078;font-size:11px;line-height:1.55}
 .guide-form>button{grid-column:1/-1;text-align:left}
 .guide-note{margin:16px 0 0;color:#89968b;font-size:10px;line-height:1.6}
+.settings-view{display:grid;gap:20px;max-width:680px}
+.settings-note{margin:12px 0 0;color:#65796a;font-size:12px;line-height:1.6}
+.settings-note a{color:#426f46}
 .how-to-view{max-width:980px}
 .how-to-panel section{padding:18px 0;border-top:1px solid #edf0ea}
 .how-to-panel section:last-child{padding-bottom:0}

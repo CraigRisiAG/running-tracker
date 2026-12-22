@@ -27,6 +27,7 @@
       <button id="runners-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="runners-view" data-tab="runners" tabindex="-1">Runners</button>
       <button id="training-guide-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="training-guide-view" data-tab="training-guide" tabindex="-1">Training Guide</button>
       <button id="how-to-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="how-to-view" data-tab="how-to" tabindex="-1">How to Use</button>
+      <button id="settings-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="settings-view" data-tab="settings" tabindex="-1">Settings</button>
     </nav>
 
     <section id="calendar-view" class="tab-panel" role="tabpanel" aria-labelledby="calendar-tab">
@@ -55,7 +56,7 @@
             <label>Runner<select name="profileId" class="profile-select" required></select></label>
             <label>Workout name<input name="name" placeholder="e.g. Easy morning run" maxlength="100" required></label>
             <label>Date<input name="date" type="date" required></label>
-            <div class="form-row"><label>Planned distance <span>(km)</span><input name="plannedDistance" type="number" min="0" max="10000" step="any" placeholder="0.0"></label><label>Actual distance <span>(km)</span><input name="actualDistance" type="number" min="0" max="10000" step="any" placeholder="—"></label></div>
+            <div class="form-row"><label>Planned distance <span data-distance-unit>(km)</span><input name="plannedDistance" type="number" min="0" max="10000" step="any" placeholder="0.0"></label><label>Actual distance <span data-distance-unit>(km)</span><input name="actualDistance" type="number" min="0" max="10000" step="any" placeholder="—"></label></div>
             <div class="form-row"><label>Planned time <span>(min)</span><input name="plannedMinutes" type="number" min="0" max="100000" step="any" placeholder="0"></label><label>Actual time <span>(min)</span><input name="actualMinutes" type="number" min="0" max="100000" step="any" placeholder="—"></label></div>
             <label>Notes <span>(optional)</span><textarea name="notes" rows="2" maxlength="500" placeholder="How did it feel?"></textarea></label>
             <fieldset id="repeat-control" class="repeat-control">
@@ -79,7 +80,7 @@
           <form id="race-form" class="stack-form">
             <fieldset class="participant-picker"><legend>Runners attending</legend><div id="race-participant-list" class="participant-list"></div></fieldset>
             <label>Race name<input name="name" placeholder="e.g. City half marathon" maxlength="100" required></label>
-            <div class="form-row"><label>Date<input name="date" type="date" required></label><label>Distance <span>(km)</span><input name="distance" type="number" min="0" max="10000" step="any" placeholder="21.1" required></label></div>
+            <div class="form-row"><label>Date<input name="date" type="date" required></label><label>Distance <span data-distance-unit>(km)</span><input name="distance" type="number" min="0" max="10000" step="any" required></label></div>
             <button class="button button-outline" type="submit" id="race-submit">Add race <span>↗</span></button>
             <button class="button button-plain" type="button" id="cancel-race-edit" hidden>Cancel edit</button>
           </form>
@@ -139,7 +140,7 @@
           <label>Plan<select id="training-plan-select" name="planId" required></select></label>
           <label>Runner<select id="plan-profile-select" name="profileId" required></select></label>
           <label>Race day<input id="plan-race-date" name="raceDate" type="date" required></label>
-          <label id="ultra-distance-field" hidden>Ultra goal distance <span>(50–100 km; 90 km is Comrades-inspired)</span><input id="ultra-distance" name="ultraDistance" type="number" min="50" max="100" step="0.1" value="90"></label>
+          <label id="ultra-distance-field" hidden>Ultra goal distance <span id="ultra-distance-hint"></span><input id="ultra-distance" name="ultraDistance" type="number" min="50" max="100" step="any" value="90"></label>
           <label class="guide-checkbox"><input type="checkbox" name="includeRace" checked> Add the goal race to the calendar</label>
           <div id="training-plan-preview" class="training-plan-preview" aria-live="polite"></div>
           <button id="import-training-plan" type="submit" class="button button-green">Import plan to calendar <span>↗</span></button>
@@ -167,7 +168,7 @@
           <h3>2. Plan and log training</h3>
           <ol>
             <li>Open <strong>Calendar</strong>, navigate with the month arrows or <strong>Today</strong>, and select a date. Use <strong>Showing</strong> to filter events by runner.</li>
-            <li>Select <strong>+ Training</strong>, choose a runner, and enter a name and date. Add planned distance in kilometres, planned time in minutes, and notes as needed; select <strong>Add workout</strong>.</li>
+            <li>Select <strong>+ Training</strong>, choose a runner, and enter a name and date. Add planned distance in your chosen units, planned time in minutes, and notes as needed; select <strong>Add workout</strong>.</li>
             <li>After a run, select its calendar event, enter the actual distance and/or time, and select <strong>Save workout</strong>. Planned and actual values are shown separately.</li>
             <li>To remove an event, select its <strong>×</strong> button and confirm. Use <strong>Cancel edit</strong> if you do not want to save changes.</li>
           </ol>
@@ -186,7 +187,7 @@
         <section>
           <h3>4. Add a race with multiple runners</h3>
           <ol>
-            <li>On <strong>Calendar</strong>, select a date and <strong>+ Race</strong>. Tick every runner attending, then enter the race name, date, and distance in kilometres.</li>
+            <li>On <strong>Calendar</strong>, select a date and <strong>+ Race</strong>. Tick every runner attending, then enter the race name, date, and distance in your chosen units.</li>
             <li>Select <strong>Add race</strong>. Select the race on the calendar to edit its details or attendees, or use its <strong>×</strong> button to delete the race for everyone.</li>
           </ol>
         </section>
@@ -195,7 +196,7 @@
           <h3>5. Import a training plan</h3>
           <ol>
             <li>Open <strong>Training Guide</strong> and choose a beginner-friendly or intermediate plan for 10 km, half marathon, marathon, or ultra.</li>
-            <li>Choose a runner and race day far enough away for the entire plan to begin in the future. For an ultra, enter a target from 50 to 100 km.</li>
+            <li>Choose a runner and race day far enough away for the entire plan to begin in the future. For an ultra, enter a target from 50 to 100 km or the equivalent in miles.</li>
             <li>Review the preview, choose whether to add the goal race, and select <strong>Import plan to calendar</strong>. The calendar opens at the first session; edit or delete imported workouts just like other workouts.</li>
           </ol>
           <p>Plans are general templates, not individual coaching. Beginner-friendly plans still assume an existing running base.</p>
@@ -203,7 +204,7 @@
 
         <section>
           <h3>6. Review progress</h3>
-          <p>Open <strong>Dashboard</strong> for all-time team totals and runner breakdowns. The mileage chart compares planned and actual workout kilometres over the last 12 months; use its runner filter to view one person. Race distances are not added to workout mileage.</p>
+          <p>Open <strong>Dashboard</strong> for all-time team totals and runner breakdowns. The mileage chart compares planned and actual workout distance over the last 12 months; use its runner filter to view one person. Race distances are not added to workout mileage.</p>
         </section>
 
         <section>
@@ -217,10 +218,35 @@
         </section>
 
         <section>
+          <h3>Settings</h3>
+          <p>Open <strong>Settings</strong> to choose kilometres or miles and metric or imperial defaults for new measurements. Existing distances are converted for display; measurements keep their recorded units.</p>
+        </section>
+
+        <section>
           <h3>Your data and privacy</h3>
           <p>Profiles, measurements, workouts, and races are stored in this browser on this device. They do not automatically sync, and clearing browser data removes them. Use the same browser and local address to return to your data.</p>
         </section>
       </div>
+    </section>
+
+    <section id="settings-view" class="tab-panel settings-view" role="tabpanel" aria-labelledby="settings-tab" hidden>
+      <section class="panel" aria-labelledby="settings-title">
+        <p class="eyebrow">MAKE IT YOURS</p>
+        <h2 id="settings-title">Settings</h2>
+        <p class="section-copy">Choose your preferred units for this browser. Your saved distances remain unchanged.</p>
+        <form id="settings-form" class="stack-form">
+          <label>Distance units<select name="distanceUnit"><option value="km">Kilometres (km)</option><option value="mi">Miles (mi)</option></select></label>
+          <label>Default units for new measurements<select name="measurementSystem"><option value="metric">Metric (cm, kg, EU shoe size)</option><option value="imperial">Imperial (in, lb, US shoe size)</option></select></label>
+          <p class="settings-note">Existing measurements keep their original units. You can still choose units for each measurement.</p>
+          <button type="submit" class="button button-green">Save settings</button>
+        </form>
+      </section>
+      <section class="panel" aria-labelledby="connections-title">
+        <p class="eyebrow">ACTIVITY CONNECTIONS</p>
+        <h2 id="connections-title">Garmin and Strava</h2>
+        <p class="settings-note">Account connections and manual sync are not yet available. For now, export a GPX activity from either service and use <strong>Import an activity</strong> on the Calendar tab.</p>
+        <p class="settings-note">For future connections, see the <a href="https://developer.garmin.com/gc-developer-program/overview/" target="_blank" rel="noopener noreferrer">Garmin developer program</a> and <a href="https://developers.strava.com/docs/getting-started/" target="_blank" rel="noopener noreferrer">Strava developer guide</a>. Do not enter API keys or passwords in this app.</p>
+      </section>
     </section>
 
     <section id="dashboard-view" class="tab-panel dashboard-view" role="tabpanel" aria-labelledby="dashboard-tab" hidden>
@@ -228,8 +254,8 @@
         <div class="section-heading"><div><p class="eyebrow">THE BIG PICTURE</p><h2 id="overview-title">Team overview</h2></div><span class="muted">Across all profiles · all time</span></div>
         <div class="metrics">
           <article class="metric"><span>RUNNERS</span><strong id="metric-runners">0</strong><small>on the roster</small></article>
-          <article class="metric"><span>PLANNED DISTANCE</span><strong><span id="metric-planned">0</span> <em>km</em></strong><small>across all workouts</small></article>
-          <article class="metric"><span>ACTUAL DISTANCE</span><strong><span id="metric-actual">0</span> <em>km</em></strong><small>logged by your team</small></article>
+          <article class="metric"><span>PLANNED DISTANCE</span><strong><span id="metric-planned">0</span> <em data-distance-unit-plain>km</em></strong><small>across all workouts</small></article>
+          <article class="metric"><span>ACTUAL DISTANCE</span><strong><span id="metric-actual">0</span> <em data-distance-unit-plain>km</em></strong><small>logged by your team</small></article>
           <article class="metric"><span>RACES</span><strong id="metric-races">0</strong><small>on the calendar</small></article>
         </div>
       </section>

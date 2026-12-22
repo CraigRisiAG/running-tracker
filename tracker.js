@@ -7,6 +7,21 @@
     return Number.isFinite(result) && result >= 0 ? result : null;
   }
 
+  function distanceFromKm(value, unit) {
+    if (value === null || value === undefined) return null;
+    if (unit === 'km') return value;
+    if (unit === 'mi') return value / 1.609344;
+    throw new RangeError('Choose kilometres or miles.');
+  }
+
+  function distanceToKm(value, unit) {
+    const distance = number(value);
+    if (distance === null) return null;
+    if (unit === 'km') return distance;
+    if (unit === 'mi') return distance * 1.609344;
+    throw new RangeError('Choose kilometres or miles.');
+  }
+
   function parseDate(value) {
     const date = new Date(`${value}T00:00:00Z`);
     return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? date : null;
@@ -173,6 +188,8 @@
 
   const api = {
     number,
+    distanceFromKm,
+    distanceToKm,
     recurrenceDates,
     monthGrid,
     updateWorkoutScope,

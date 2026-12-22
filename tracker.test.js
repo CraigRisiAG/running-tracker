@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { number, recurrenceDates, monthGrid, updateWorkoutScope, deleteWorkoutScope, raceParticipants, removeRaceParticipant, saveMeasurement, deleteMeasurement, totals, monthlyMileage, distanceKm } = require('./tracker');
+const { number, distanceFromKm, distanceToKm, recurrenceDates, monthGrid, updateWorkoutScope, deleteWorkoutScope, raceParticipants, removeRaceParticipant, saveMeasurement, deleteMeasurement, totals, monthlyMileage, distanceKm } = require('./tracker');
 const { getPlans, createSchedule } = require('./training-plans');
 
 test('empty values remain distinct from zero', () => {
@@ -8,6 +8,17 @@ test('empty values remain distinct from zero', () => {
   assert.equal(number('0'), 0);
   assert.equal(number('-1'), null);
   assert.equal(number('not a number'), null);
+});
+
+test('converts displayed miles to and from stored kilometres without losing empty values', () => {
+  assert.equal(distanceFromKm(1.609344, 'mi'), 1);
+  assert.equal(distanceToKm('1', 'mi'), 1.609344);
+  assert.equal(distanceFromKm(10, 'km'), 10);
+  assert.equal(distanceToKm('10', 'km'), 10);
+  assert.equal(distanceToKm('', 'mi'), null);
+  assert.equal(distanceToKm('0', 'mi'), 0);
+  assert.equal(distanceFromKm(null, 'mi'), null);
+  assert.throws(() => distanceToKm('1', 'invalid'), /kilometres or miles/);
 });
 
 test('summarises planned and actual distances independently for each runner', () => {

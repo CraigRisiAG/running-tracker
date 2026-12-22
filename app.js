@@ -25,12 +25,72 @@
     const saved = localStorage.getItem(key);
     state = saved ? JSON.parse(saved) : empty();
     if (!Array.isArray(state.profiles) || !Array.isArray(state.workouts) || !Array.isArray(state.races)) throw new Error('Invalid data');
+    if (state.settings && (!['km', 'mi'].includes(state.settings.distanceUnit)
+      || !['metric', 'imperial'].includes(state.settings.measurementSystem))) throw new Error('Invalid settings');
   } catch {
     state = empty();
     storageAvailable = false;
     $('#message').textContent = 'Could not load saved data. Check your browser storage settings.';
   }
   let savedState = structuredClone(state);
+
+  const settings = () => state.settings || { distanceUnit: 'km', measurementSystem: 'metric' };
+  const distanceUnit = () => settings().distanceUnit;
+  const displayDistance = value => format(Tracker.distanceFromKm(value, distanceUnit()));
+  const distanceText = value => `${displayDistance(value)} ${distanceUnit()}`;
+  const inputNumber = value => value === null ? '' : String(value);
+
+  function readDistance(input, unit) {
+    if (input.dataset.distanceInput === input.value && input.dataset.distanceUnit === unit) {
+      return Number(input.dataset.distanceKm);
+    }
+    return Tracker.distanceToKm(input.value, unit);
+  }
+
+  function writeDistance(input, valueKm, unit) {
+    input.value = inputNumber(Tracker.distanceFromKm(valueKm, unit));
+    if (valueKm === null) {
+      delete input.dataset.distanceInput;
+      delete input.dataset.distanceUnit;
+      delete input.dataset.distanceKm;
+    } else {
+      input.dataset.distanceInput = input.value;
+      input.dataset.distanceUnit = unit;
+      input.dataset.distanceKm = String(valueKm);
+    }
+  }
+
+  function configureDistanceUnits(previous, next) {
+    const workout = $('#workout-form');
+    const inputs = [workout.elements.plannedDistance, workout.elements.actualDistance,
+      $('#race-form').elements.distance, $('#ultra-distance')];
+    inputs.forEach(input => {
+      const value = readDistance(input, previous);
+      writeDistance(input, value, next);
+    });
+    inputs.slice(0, 3).forEach(input => {
+      input.max = inputNumber(Tracker.distanceFromKm(10000, next));
+    });
+    const ultra = $('#ultra-distance');
+    ultra.min = inputNumber(Tracker.distanceFromKm(50, next));
+    ultra.max = inputNumber(Tracker.distanceFromKm(100, next));
+    $('#ultra-distance-hint').textContent = `(${format(Tracker.distanceFromKm(50, next))}–${format(Tracker.distanceFromKm(100, next))} ${next}; ${format(Tracker.distanceFromKm(90, next))} ${next} is Comrades-inspired)`;
+    document.querySelectorAll('[data-distance-unit]').forEach(label => { label.textContent = `(${next})`; });
+    document.querySelectorAll('[data-distance-unit-plain]').forEach(label => { label.textContent = next; });
+  }
+
+  function planText(text) {
+    return text.replace(/(\d+(?:\.\d+)?)(?:–(\d+(?:\.\d+)?))? km/g, (_, first, last) =>
+      `${displayDistance(Number(first))}${last ? `–${displayDistance(Number(last))}` : ''} ${distanceUnit()}`);
+  }
+
+  function applyMeasurementDefaults() {
+    const form = $('#measurement-form');
+    const imperial = settings().measurementSystem === 'imperial';
+    ['heightUnit', 'chestUnit', 'waistUnit'].forEach(name => { form.elements[name].value = imperial ? 'in' : 'cm'; });
+    form.elements.weightUnit.value = imperial ? 'lb' : 'kg';
+    form.elements.shoeSizeUnit.value = imperial ? 'US' : 'EU';
+  }
 
   function save() {
     try {
@@ -85,7 +145,7 @@
             .map(profileId => state.profiles.find(item => item.id === profileId)?.name)
             .filter(Boolean)
             .join(', ') || 'Unknown runner';
-          return `<div class="calendar-event race"><button type="button" class="calendar-event-main" data-action="edit-race" data-id="${escape(entry.id)}" aria-label="Edit race ${escape(entry.name)}"><span class="event-label">RACE</span><strong>${escape(entry.name)}</strong><small>${format(entry.distance)} km · ${escape(participants)}</small></button><button type="button" class="event-delete" data-action="delete-race" data-id="${escape(entry.id)}" aria-label="Delete race ${escape(entry.name)}" title="Delete race">×</button></div>`;
+          return `<div class="calendar-event race"><button type="button" class="calendar-event-main" data-action="edit-race" data-id="${escape(entry.id)}" aria-label="Edit race ${escape(entry.name)}"><span class="event-label">RACE</span><strong>${escape(entry.name)}</strong><small>${distanceText(entry.distance)} · ${escape(participants)}</small></button><button type="button" class="event-delete" data-action="delete-race" data-id="${escape(entry.id)}" aria-label="Delete race ${escape(entry.name)}" title="Delete race">×</button></div>`;
         }
 
         const hasActual = entry.actualDistance !== null && entry.actualDistance !== undefined
@@ -95,11 +155,11 @@
         const status = missed ? 'missed' : hasActual ? 'complete' : upcoming ? 'upcoming' : 'workout';
         const statusLabel = missed ? 'MISSED' : hasActual ? 'ACTUAL LOGGED' : upcoming ? 'UPCOMING' : 'TRAINING';
         const plan = [
-          entry.plannedDistance === null || entry.plannedDistance === undefined ? null : `${format(entry.plannedDistance)} km`,
+          entry.plannedDistance === null || entry.plannedDistance === undefined ? null : distanceText(entry.plannedDistance),
           entry.plannedMinutes === null || entry.plannedMinutes === undefined ? null : `${format(entry.plannedMinutes)} min`
         ].filter(Boolean).join(' · ') || '—';
         const actual = [
-          entry.actualDistance === null || entry.actualDistance === undefined ? null : `${format(entry.actualDistance)} km`,
+          entry.actualDistance === null || entry.actualDistance === undefined ? null : distanceText(entry.actualDistance),
           entry.actualMinutes === null || entry.actualMinutes === undefined ? null : `${format(entry.actualMinutes)} min`
         ].filter(Boolean).join(' · ') || '—';
         return `<div class="calendar-event ${status}"><button type="button" class="calendar-event-main" data-action="edit-workout" data-id="${escape(entry.id)}" aria-label="Edit training ${escape(entry.name)}"><span class="event-label">${statusLabel}</span><strong>${escape(entry.name)}</strong><small>Plan ${plan}</small><small>${escape(profile ? profile.name : 'Unknown runner')} · Actual ${actual}</small></button><button type="button" class="event-delete" data-action="delete-workout" data-id="${escape(entry.id)}" aria-label="Delete training ${escape(entry.name)}" title="Delete training">×</button></div>`;
@@ -122,12 +182,12 @@
     const maxDistance = Math.max(0, ...mileage.map(month => Math.max(month.planned, month.actual))) || 1;
     const actualTotal = mileage.reduce((sum, month) => sum + month.actual, 0);
     const profileName = state.profiles.find(profile => profile.id === selectedProfile)?.name;
-    $('#mileage-summary').textContent = `${format(actualTotal)} km actual distance logged in the last 12 months${profileName ? ` for ${profileName}` : ' across all runners'}.`;
+    $('#mileage-summary').textContent = `${distanceText(actualTotal)} actual distance logged in the last 12 months${profileName ? ` for ${profileName}` : ' across all runners'}.`;
     $('#actual-mileage-chart').innerHTML = mileage.map((month, index) => {
       const monthLabel = monthDates[index].toLocaleDateString(undefined, { month: 'short', year: '2-digit' });
       const plannedWidth = Math.min(100, (month.planned / maxDistance) * 100);
       const actualWidth = Math.min(100, (month.actual / maxDistance) * 100);
-      return `<div class="month-bar-row"><span class="month-bar-label">${escape(monthLabel)}</span><div class="month-bar-pair"><div class="bar-track" aria-label="${format(month.planned)} km planned"><span class="planned-bar" style="width:${plannedWidth}%"></span></div><div class="bar-track" aria-label="${format(month.actual)} km actual"><span class="actual-bar" style="width:${actualWidth}%"></span></div></div><span class="month-bar-values"><strong>${format(month.actual)} km</strong><small>Plan ${format(month.planned)} km</small></span></div>`;
+      return `<div class="month-bar-row"><span class="month-bar-label">${escape(monthLabel)}</span><div class="month-bar-pair"><div class="bar-track" aria-label="${distanceText(month.planned)} planned"><span class="planned-bar" style="width:${plannedWidth}%"></span></div><div class="bar-track" aria-label="${distanceText(month.actual)} actual"><span class="actual-bar" style="width:${actualWidth}%"></span></div></div><span class="month-bar-values"><strong>${distanceText(month.actual)}</strong><small>Plan ${distanceText(month.planned)}</small></span></div>`;
     }).join('');
   }
 
@@ -191,6 +251,9 @@
         .map(plan => `<option value="${escape(plan.id)}">${escape(plan.label)}</option>`)
         .join('');
     }
+    TrainingPlans.getPlans().forEach((plan, index) => {
+      planSelect.options[index].textContent = planText(plan.label);
+    });
 
     const profileOptions = state.profiles
       .map(profile => `<option value="${escape(profile.id)}">${escape(profile.name)}</option>`)
@@ -204,14 +267,17 @@
     const ultraInput = $('#ultra-distance');
     const importButton = $('#import-training-plan');
     const preview = $('#training-plan-preview');
-    const ultraDistance = Number(ultraInput.value);
+    const ultraDistance = readDistance(ultraInput, distanceUnit());
     let plan;
     try {
       plan = TrainingPlans.getPlan(planId, ultraDistance);
     } catch (error) {
       ultraField.hidden = planId.indexOf('ultra-') !== 0;
       importButton.disabled = true;
-      preview.innerHTML = `<p>${escape(error.message)}</p>`;
+      const message = planId.indexOf('ultra-') === 0
+        ? `Choose an ultra distance between ${distanceText(50)} and ${distanceText(100)}.`
+        : error.message;
+      preview.innerHTML = `<p>${escape(message)}</p>`;
       return;
     }
 
@@ -222,10 +288,12 @@
     const profileId = profileSelect.value;
     const profile = state.profiles.find(item => item.id === profileId);
     const raceDate = raceDateInput.value;
-    const distanceLabel = `${format(plan.targetDistance)} km`;
+    const distanceLabel = distanceText(plan.targetDistance);
+    const label = planText(plan.label);
+    const description = planText(plan.description);
 
     if (!profile || !raceDate) {
-      preview.innerHTML = `<h3>${escape(plan.label)} · ${distanceLabel}</h3><p>${plan.weeks} weeks · ${plan.runsPerWeek} runs per week · ${escape(plan.description)}</p><p>Select a runner and a race date at least ${plan.weeks} weeks away to preview the schedule.</p>`;
+      preview.innerHTML = `<h3>${escape(label)} · ${distanceLabel}</h3><p>${plan.weeks} weeks · ${plan.runsPerWeek} runs per week · ${escape(description)}</p><p>Select a runner and a race date at least ${plan.weeks} weeks away to preview the schedule.</p>`;
       importButton.disabled = true;
       return;
     }
@@ -237,10 +305,10 @@
       }
       const longRuns = workouts.filter(workout => workout.name.indexOf('Long run') === 0);
       const longestRun = Math.max(0, ...longRuns.map(workout => workout.plannedDistance));
-      preview.innerHTML = `<h3>${escape(plan.label)} · ${distanceLabel}</h3><p>${plan.weeks} weeks · ${plan.runsPerWeek} runs per week · ${workouts.length} planned sessions for ${escape(profile.name)}.</p><p>Schedule: ${escape(displayDate(workouts[0].date))} to ${escape(displayDate(workouts[workouts.length - 1].date))}. Longest planned run: ${format(longestRun)} km. Race day: ${escape(displayDate(raceDate))}.</p><p>${escape(plan.description)}</p>`;
+      preview.innerHTML = `<h3>${escape(label)} · ${distanceLabel}</h3><p>${plan.weeks} weeks · ${plan.runsPerWeek} runs per week · ${workouts.length} planned sessions for ${escape(profile.name)}.</p><p>Schedule: ${escape(displayDate(workouts[0].date))} to ${escape(displayDate(workouts[workouts.length - 1].date))}. Longest planned run: ${distanceText(longestRun)}. Race day: ${escape(displayDate(raceDate))}.</p><p>${escape(description)}</p>`;
       importButton.disabled = false;
     } catch (error) {
-      preview.innerHTML = `<h3>${escape(plan.label)} · ${distanceLabel}</h3><p>${escape(error.message)}</p>`;
+      preview.innerHTML = `<h3>${escape(label)} · ${distanceLabel}</h3><p>${escape(error.message)}</p>`;
       importButton.disabled = true;
     }
   }
@@ -271,11 +339,13 @@
 
     const breakdown = Tracker.totals(state.profiles, state.workouts, state.races);
     $('#metric-runners').textContent = state.profiles.length;
-    $('#metric-planned').textContent = format(breakdown.reduce((sum, item) => sum + item.planned, 0));
-    $('#metric-actual').textContent = format(breakdown.reduce((sum, item) => sum + item.actual, 0));
+    $('#metric-planned').textContent = displayDistance(breakdown.reduce((sum, item) => sum + item.planned, 0));
+    $('#metric-actual').textContent = displayDistance(breakdown.reduce((sum, item) => sum + item.actual, 0));
     $('#metric-races').textContent = state.races.length;
     $('#breakdown').innerHTML = breakdown.length ? `<div class="breakdown-header"><span>RUNNER</span><span>PLANNED</span><span>ACTUAL</span><span>RACES</span></div>` + breakdown.map(item => `
-      <div class="breakdown-row"><span><span class="avatar">${escape(item.profile.name.trim().charAt(0).toUpperCase())}</span> <strong>${escape(item.profile.name)}</strong></span><span>${format(item.planned)} km</span><span>${format(item.actual)} km</span><span>${item.races}</span></div>`).join('') : '<div class="empty-state compact">Your runners’ progress will show up here.</div>';
+      <div class="breakdown-row"><span><span class="avatar">${escape(item.profile.name.trim().charAt(0).toUpperCase())}</span> <strong>${escape(item.profile.name)}</strong></span><span>${distanceText(item.planned)}</span><span>${distanceText(item.actual)}</span><span>${item.races}</span></div>`).join('') : '<div class="empty-state compact">Your runners’ progress will show up here.</div>';
+    $('#settings-form').elements.distanceUnit.value = settings().distanceUnit;
+    $('#settings-form').elements.measurementSystem.value = settings().measurementSystem;
     renderRunnerTab();
     renderDashboard();
     renderCalendar();
@@ -283,6 +353,26 @@
   }
 
   $('#dashboard-profile-filter').addEventListener('change', renderDashboard);
+  $('#settings-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const previous = settings().distanceUnit;
+    const next = form.elements.distanceUnit.value;
+    const measurementSystem = form.elements.measurementSystem.value;
+    if (!['km', 'mi'].includes(next) || !['metric', 'imperial'].includes(measurementSystem)) {
+      notify('Choose valid distance and measurement units.');
+      return;
+    }
+    configureDistanceUnits(previous, next);
+    state.settings = { distanceUnit: next, measurementSystem };
+    if (save()) {
+      if (!measurementFormDirty && !editingMeasurementId) applyMeasurementDefaults();
+      notify('Settings saved.');
+    } else {
+      configureDistanceUnits(next, previous);
+      render();
+    }
+  });
   $('#training-plan-form').addEventListener('input', renderTrainingGuide);
   $('#training-plan-form').addEventListener('change', renderTrainingGuide);
   $('#training-plan-form').addEventListener('submit', event => {
@@ -291,7 +381,7 @@
     const planId = form.elements.planId.value;
     const profileId = form.elements.profileId.value;
     const raceDate = form.elements.raceDate.value;
-    const ultraDistance = Number(form.elements.ultraDistance.value);
+    const ultraDistance = readDistance(form.elements.ultraDistance, distanceUnit());
     const profile = state.profiles.find(item => item.id === profileId);
 
     try {
@@ -364,6 +454,7 @@
     const form = $('#measurement-form');
     form.reset();
     form.elements.date.value = today;
+    applyMeasurementDefaults();
     $('#measurement-submit').textContent = 'Save measurement';
     $('#cancel-measurement-edit').hidden = true;
   }
@@ -457,8 +548,8 @@
     const entry = {
       id: editingWorkout ? editingWorkout.id : id(), profileId: form.elements.profileId.value, name,
       date: form.elements.date.value,
-      plannedDistance: Tracker.number(form.elements.plannedDistance.value),
-      actualDistance: Tracker.number(form.elements.actualDistance.value),
+      plannedDistance: readDistance(form.elements.plannedDistance, distanceUnit()),
+      actualDistance: readDistance(form.elements.actualDistance, distanceUnit()),
       plannedMinutes: Tracker.number(form.elements.plannedMinutes.value),
       actualMinutes: Tracker.number(form.elements.actualMinutes.value),
       notes: form.elements.notes.value.trim()
@@ -505,7 +596,7 @@
       notify('Select at least one runner for the race.');
       return;
     }
-    const entry = { id: editingRace || id(), profileIds, name, date: form.elements.date.value, distance: Tracker.number(form.elements.distance.value) };
+    const entry = { id: editingRace || id(), profileIds, name, date: form.elements.date.value, distance: readDistance(form.elements.distance, distanceUnit()) };
     if (editingRace) state.races = state.races.map(item => item.id === editingRace ? entry : item);
     else state.races.push(entry);
     if (save()) {
@@ -522,6 +613,8 @@
         form.elements[field].value = entry[field] ?? '';
       }
     });
+    writeDistance(form.elements.plannedDistance, entry.plannedDistance ?? null, distanceUnit());
+    writeDistance(form.elements.actualDistance, entry.actualDistance ?? null, distanceUnit());
     editingWorkout = { id: entry.id, scope };
     $('#repeat-control').hidden = true;
     $('#form-title').textContent = 'Edit workout';
@@ -540,6 +633,7 @@
         form.elements[field].value = entry[field] ?? '';
       }
     });
+    writeDistance(form.elements.distance, entry.distance ?? null, distanceUnit());
     const participants = new Set(Tracker.raceParticipants(entry));
     form.querySelectorAll('input[name="profileIds"]').forEach(input => {
       input.checked = participants.has(input.value);
@@ -579,7 +673,7 @@
   }
 
   function selectTab(selectedTab) {
-    ['calendar', 'dashboard', 'runners', 'training-guide', 'how-to'].forEach(name => {
+    ['calendar', 'dashboard', 'runners', 'training-guide', 'how-to', 'settings'].forEach(name => {
       $(`#${name}-view`).hidden = name !== selectedTab;
     });
     document.querySelectorAll('[data-tab]').forEach(tab => {
@@ -812,5 +906,7 @@
     }
   });
 
+  configureDistanceUnits('km', distanceUnit());
+  applyMeasurementDefaults();
   render();
 })();
