@@ -43,6 +43,32 @@ footer{padding:35px 0;color:#b5c0b6;font-size:9px;letter-spacing:1.2px;font-weig
 .month-bar-values{display:grid;justify-items:end;gap:2px}
 .month-bar-values strong{color:#40584b;font-size:10px}
 .month-bar-values small{color:#929d94;font-size:9px}
+.runner-page-grid{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.4fr);gap:20px;align-items:start}
+.runner-form{border-top:1px solid #edf0ea;padding-top:18px}
+.runner-form h3{margin:0;color:#344d3c;font-size:13px}
+.profile-item.selected{margin:0 -8px;padding-right:8px;padding-left:8px;border-radius:7px;background:#f2f6ee}
+.profile-info{display:grid;min-width:0;flex:1;gap:3px}
+.profile-info strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profile-info small{color:#89968b;font-size:10px}
+.profile-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px}
+.profile-actions button{padding:5px;border:0;border-radius:4px;background:transparent;color:#708274;font-size:10px}
+.profile-actions button:hover{background:#e8f1e2;color:#294533}
+.measurement-panel h2{margin-bottom:5px}
+.measurement-privacy{margin:0;color:#89968b;font-size:10px;line-height:1.5}
+.measurement-dimension{min-width:0;color:#455e4d;font-size:11px;font-weight:700}
+.measurement-input{display:flex;gap:6px;margin-top:7px}
+.stack-form .measurement-input input{min-width:0;flex:1;margin:0}
+.stack-form .measurement-input select{width:auto;margin:0}
+.measurement-history{display:grid;gap:10px;margin-top:22px}
+.measurement-empty{margin:0;padding:16px;border:1px dashed #dfe7dc;border-radius:7px;color:#89968b;font-size:11px}
+.measurement-record{padding:13px;border:1px solid #e9ede5;border-radius:8px}
+.measurement-record-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.measurement-record-header strong{color:#344d3c;font-size:11px}
+.measurement-record-actions{display:flex;gap:8px}
+.measurement-record-actions button{padding:3px;border:0;background:transparent;color:#819084;font-size:10px}
+.measurement-record-actions button:hover{color:#294533}
+.measurement-values{display:flex;flex-wrap:wrap;gap:5px}
+.measurement-value{padding:5px 7px;border-radius:5px;background:#f3f6f0;color:#617463;font-size:10px}
 .calendar-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-bottom:1px solid #edf0ea}
 .month-nav,.calendar-actions{display:flex;align-items:center;gap:9px}
 .month-nav h3{min-width:150px;margin:0;text-align:center;font-family:"DM Serif Display",Georgia,serif;font-size:20px;font-weight:400}
@@ -92,6 +118,12 @@ footer{padding:35px 0;color:#b5c0b6;font-size:9px;letter-spacing:1.2px;font-weig
 .weekday-picker{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;border:0}
 .weekday-picker legend{width:100%;margin-bottom:5px;font-size:11px;font-weight:700;color:#455e4d}
 .weekday-picker label{display:flex;align-items:center;gap:4px;padding:5px 7px;border:1px solid #e3e9e1;border-radius:5px;background:#fff}
+.participant-picker{min-width:0;margin:0;padding:0;border:0}
+.participant-picker legend{margin-bottom:7px;color:#455e4d;font-size:11px;font-weight:700}
+.participant-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:180px;overflow-y:auto}
+.participant-option{display:flex;min-width:0;align-items:center;gap:7px;padding:8px;border:1px solid #e3e9e1;border-radius:6px;background:#fff}
+.stack-form .participant-option input{display:inline-block;width:auto;margin:0}
+.participant-option span{overflow:hidden;color:#455e4d;text-overflow:ellipsis;white-space:nowrap}
 #series-dialog{width:min(440px,calc(100% - 32px));padding:0;border:1px solid #e9ede5;border-radius:12px;color:#1b3028;box-shadow:0 12px 45px #13281d33}
 #series-dialog::backdrop{background:#172d2580}
 .series-dialog-content{padding:24px}
@@ -100,6 +132,7 @@ footer{padding:35px 0;color:#b5c0b6;font-size:9px;letter-spacing:1.2px;font-weig
 .series-dialog-actions{display:grid;gap:8px;margin-top:18px}
 .series-dialog-actions button{text-align:center}
 @media(max-width:850px){.content-grid{grid-template-columns:1fr}.side-column{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:850px){.runner-page-grid{grid-template-columns:1fr}}
 @media(max-width:850px){.calendar-day{min-height:118px}}
 @media(max-width:520px){.topbar{height:64px}.top-note,.intro-mark{display:none}.intro{padding:38px 0 32px}.side-column{grid-template-columns:1fr}.section-heading{flex-wrap:wrap}.muted{padding-top:0}.calendar-entry{gap:8px;align-items:flex-start}.entry-actions{flex-direction:column;gap:0}.breakdown-header,.breakdown-row{grid-template-columns:1.5fr 1fr 1fr .6fr;gap:5px}.breakdown-row .avatar{display:none}.panel{padding:19px}.calendar-toolbar{align-items:flex-start;flex-direction:column}.calendar-actions{justify-content:flex-start}.calendar-actions>span{width:100%}.month-nav h3{min-width:120px}.calendar-legend{gap:7px 10px}}
 @media(max-width:520px){.month-bar-row{grid-template-columns:48px minmax(65px,1fr) 82px;gap:7px}.month-bar-values small{font-size:8px}}

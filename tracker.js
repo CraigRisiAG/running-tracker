@@ -100,6 +100,40 @@
     });
   }
 
+  function raceParticipants(race) {
+    if (Array.isArray(race.profileIds)) return race.profileIds;
+    return race.profileId ? [race.profileId] : [];
+  }
+
+  function removeRaceParticipant(races, profileId) {
+    return races.flatMap(race => {
+      const profileIds = raceParticipants(race).filter(id => id !== profileId);
+      if (!profileIds.length) return [];
+      const updated = { ...race, profileIds };
+      delete updated.profileId;
+      return [updated];
+    });
+  }
+
+  function saveMeasurement(profile, measurement) {
+    const measurements = Array.isArray(profile.measurements) ? profile.measurements : [];
+    const exists = measurements.some(entry => entry.id === measurement.id);
+    return {
+      ...profile,
+      measurements: exists
+        ? measurements.map(entry => entry.id === measurement.id ? measurement : entry)
+        : [...measurements, measurement]
+    };
+  }
+
+  function deleteMeasurement(profile, measurementId) {
+    const measurements = Array.isArray(profile.measurements) ? profile.measurements : [];
+    return {
+      ...profile,
+      measurements: measurements.filter(entry => entry.id !== measurementId)
+    };
+  }
+
   function totals(profiles, workouts, races) {
     return profiles.map(profile => {
       const entries = workouts.filter(workout => workout.profileId === profile.id);
@@ -108,7 +142,7 @@
         planned: entries.reduce((sum, entry) => sum + (number(entry.plannedDistance) || 0), 0),
         actual: entries.reduce((sum, entry) => sum + (number(entry.actualDistance) || 0), 0),
         workouts: entries.length,
-        races: races.filter(race => race.profileId === profile.id).length
+        races: races.filter(race => raceParticipants(race).includes(profile.id)).length
       };
     });
   }
@@ -143,6 +177,10 @@
     monthGrid,
     updateWorkoutScope,
     deleteWorkoutScope,
+    raceParticipants,
+    removeRaceParticipant,
+    saveMeasurement,
+    deleteMeasurement,
     totals,
     monthlyMileage,
     distanceKm

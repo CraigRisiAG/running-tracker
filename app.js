@@ -12,6 +12,11 @@
   let storageAvailable = true;
   let editingWorkout = null;
   let editingRace = null;
+  let editingProfileId = null;
+  let editingMeasurementId = null;
+  let editingMeasurementProfileId = null;
+  let measurementFormDirty = false;
+  let selectedProfileId = null;
   let selectedDate = today;
   let displayedMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   let pendingSeriesAction = null;
@@ -56,7 +61,8 @@
 
     const eventsByDate = new Map();
     [...state.workouts.map(entry => ({ ...entry, kind: 'workout' })), ...state.races.map(entry => ({ ...entry, kind: 'race' }))]
-      .filter(entry => entry.date >= dates[0] && entry.date <= dates[dates.length - 1] && (!filter || entry.profileId === filter))
+      .filter(entry => entry.date >= dates[0] && entry.date <= dates[dates.length - 1]
+        && (!filter || (entry.kind === 'race' ? Tracker.raceParticipants(entry).includes(filter) : entry.profileId === filter)))
       .forEach(entry => {
         const events = eventsByDate.get(entry.date) || [];
         events.push(entry);
@@ -75,7 +81,11 @@
       const eventMarkup = events.map(entry => {
         const profile = state.profiles.find(item => item.id === entry.profileId);
         if (entry.kind === 'race') {
-          return `<div class="calendar-event race"><button type="button" class="calendar-event-main" data-action="edit-race" data-id="${escape(entry.id)}" aria-label="Edit race ${escape(entry.name)}"><span class="event-label">RACE</span><strong>${escape(entry.name)}</strong><small>${format(entry.distance)} km · ${escape(profile ? profile.name : 'Unknown runner')}</small></button><button type="button" class="event-delete" data-action="delete-race" data-id="${escape(entry.id)}" aria-label="Delete race ${escape(entry.name)}" title="Delete race">×</button></div>`;
+          const participants = Tracker.raceParticipants(entry)
+            .map(profileId => state.profiles.find(item => item.id === profileId)?.name)
+            .filter(Boolean)
+            .join(', ') || 'Unknown runner';
+          return `<div class="calendar-event race"><button type="button" class="calendar-event-main" data-action="edit-race" data-id="${escape(entry.id)}" aria-label="Edit race ${escape(entry.name)}"><span class="event-label">RACE</span><strong>${escape(entry.name)}</strong><small>${format(entry.distance)} km · ${escape(participants)}</small></button><button type="button" class="event-delete" data-action="delete-race" data-id="${escape(entry.id)}" aria-label="Delete race ${escape(entry.name)}" title="Delete race">×</button></div>`;
         }
 
         const hasActual = entry.actualDistance !== null && entry.actualDistance !== undefined
@@ -121,9 +131,58 @@
     }).join('');
   }
 
+  function renderRunnerTab() {
+    if (!state.profiles.some(profile => profile.id === selectedProfileId)) {
+      selectedProfileId = state.profiles[0]?.id || null;
+    }
+
+    $('#runner-count').textContent = state.profiles.length;
+    $('#profiles').innerHTML = state.profiles.length ? state.profiles.map(profile => `
+      <div class="profile-item${profile.id === selectedProfileId ? ' selected' : ''}">
+        <span class="avatar">${escape(profile.name.trim().charAt(0).toUpperCase())}</span>
+        <div class="profile-info"><strong>${escape(profile.name)}</strong><small>${escape(profile.gender || 'Gender not set')}</small></div>
+        <div class="profile-actions">
+          <button type="button" data-action="select-runner" data-id="${escape(profile.id)}">Measurements</button>
+          <button type="button" data-action="edit-profile" data-id="${escape(profile.id)}">Edit</button>
+          <button type="button" data-action="delete-profile" data-id="${escape(profile.id)}" aria-label="Delete ${escape(profile.name)}">Delete</button>
+        </div>
+      </div>`).join('') : '<p class="empty-small">Add a runner to get started.</p>';
+
+    const profile = state.profiles.find(item => item.id === selectedProfileId);
+    $('#measurement-panel').hidden = !profile;
+    $('#measurement-form').hidden = !profile;
+    if (!profile) {
+      $('#measurement-title').textContent = 'Choose a runner';
+      $('#measurement-history').innerHTML = '<p class="measurement-empty">Create a runner profile to start recording measurements.</p>';
+      return;
+    }
+
+    if (!editingMeasurementId && !$('#measurement-form').elements.date.value) {
+      $('#measurement-form').elements.date.value = today;
+    }
+    $('#measurement-title').textContent = `${profile.name} · Measurements`;
+    const measurements = Array.isArray(profile.measurements) ? [...profile.measurements] : [];
+    measurements.sort((a, b) => b.date.localeCompare(a.date));
+    $('#measurement-history').innerHTML = measurements.length ? measurements.map(measurement => {
+      const values = [];
+      if (measurement.age !== null && measurement.age !== undefined) values.push(`Age ${format(measurement.age)} yr`);
+      if (measurement.height) values.push(`Height ${format(measurement.height.value)} ${measurement.height.unit}`);
+      if (measurement.weight) values.push(`Weight ${format(measurement.weight.value)} ${measurement.weight.unit}`);
+      if (measurement.bodyFat !== null && measurement.bodyFat !== undefined) values.push(`Body fat ${format(measurement.bodyFat)}%`);
+      if (measurement.chest) values.push(`Chest ${format(measurement.chest.value)} ${measurement.chest.unit}`);
+      if (measurement.waist) values.push(`Waist ${format(measurement.waist.value)} ${measurement.waist.unit}`);
+      if (measurement.shoeSize) values.push(`Shoe size ${format(measurement.shoeSize.value)} ${measurement.shoeSize.unit}`);
+      return `<article class="measurement-record"><div class="measurement-record-header"><strong>${escape(displayDate(measurement.date))}</strong><div class="measurement-record-actions"><button type="button" data-action="edit-measurement" data-id="${escape(measurement.id)}">Edit</button><button type="button" data-action="delete-measurement" data-id="${escape(measurement.id)}">Delete</button></div></div><div class="measurement-values">${values.map(value => `<span class="measurement-value">${escape(value)}</span>`).join('') || '<span class="measurement-value">No dimensions recorded</span>'}</div></article>`;
+    }).join('') : '<p class="measurement-empty">No measurements recorded yet.</p>';
+  }
+
   function render() {
     const currentFilter = $('#profile-filter').value;
     const currentDashboardFilter = $('#dashboard-profile-filter').value;
+    const selectedRaceParticipants = new Set(Array.from(
+      document.querySelectorAll('#race-participant-list input[name="profileIds"]:checked'),
+      input => input.value
+    ));
     const options = state.profiles.map(profile => `<option value="${escape(profile.id)}">${escape(profile.name)}</option>`).join('');
     $('#profile-filter').innerHTML = '<option value="">All runners</option>' + options;
     $('#profile-filter').value = state.profiles.some(profile => profile.id === currentFilter) ? currentFilter : '';
@@ -134,10 +193,12 @@
       select.innerHTML = '<option value="">Select a runner</option>' + options;
       if (state.profiles.some(profile => profile.id === selected)) select.value = selected;
     });
-
-    $('#runner-count').textContent = state.profiles.length;
-    $('#profiles').innerHTML = state.profiles.length ? state.profiles.map(profile => `
-      <div class="profile-item"><span class="avatar">${escape(profile.name.trim().charAt(0).toUpperCase())}</span><strong>${escape(profile.name)}</strong><button class="icon-button" data-action="delete-profile" data-id="${escape(profile.id)}" aria-label="Delete ${escape(profile.name)}">×</button></div>`).join('') : '<p class="empty-small">Add a runner to get started.</p>';
+    $('#race-participant-list').innerHTML = state.profiles.length
+      ? state.profiles.map(profile => `<label class="participant-option"><input type="checkbox" name="profileIds" value="${escape(profile.id)}"><span>${escape(profile.name)}</span></label>`).join('')
+      : '<p class="empty-small">Add a runner before planning a race.</p>';
+    document.querySelectorAll('#race-participant-list input[name="profileIds"]').forEach(input => {
+      input.checked = selectedRaceParticipants.has(input.value);
+    });
 
     const breakdown = Tracker.totals(state.profiles, state.workouts, state.races);
     $('#metric-runners').textContent = state.profiles.length;
@@ -146,6 +207,7 @@
     $('#metric-races').textContent = state.races.length;
     $('#breakdown').innerHTML = breakdown.length ? `<div class="breakdown-header"><span>RUNNER</span><span>PLANNED</span><span>ACTUAL</span><span>RACES</span></div>` + breakdown.map(item => `
       <div class="breakdown-row"><span><span class="avatar">${escape(item.profile.name.trim().charAt(0).toUpperCase())}</span> <strong>${escape(item.profile.name)}</strong></span><span>${format(item.planned)} km</span><span>${format(item.actual)} km</span><span>${item.races}</span></div>`).join('') : '<div class="empty-state compact">Your runners’ progress will show up here.</div>';
+    renderRunnerTab();
     renderDashboard();
     renderCalendar();
   }
@@ -153,12 +215,92 @@
   $('#dashboard-profile-filter').addEventListener('change', renderDashboard);
   $('#profile-form').addEventListener('submit', event => {
     event.preventDefault();
-    const name = event.currentTarget.elements.name.value.trim();
-    if (!name) return;
-    state.profiles.push({ id: id(), name });
+    const form = event.currentTarget;
+    const name = form.elements.name.value.trim();
+    if (!name) {
+      notify('Enter a runner name.');
+      return;
+    }
+    const gender = form.elements.gender.value.trim();
+    if (editingProfileId) {
+      state.profiles = state.profiles.map(profile => profile.id === editingProfileId
+        ? { ...profile, name, gender }
+        : profile);
+    } else {
+      const profileId = id();
+      state.profiles.push({ id: profileId, name, gender, measurements: [] });
+      selectedProfileId = profileId;
+    }
     if (save()) {
-      event.currentTarget.reset();
-      notify(`${name} added.`);
+      const wasEditing = Boolean(editingProfileId);
+      resetProfileForm();
+      notify(wasEditing ? `${name} updated.` : `${name} added.`);
+    }
+  });
+
+  function resetProfileForm() {
+    editingProfileId = null;
+    $('#profile-form').reset();
+    $('#profile-form-title').textContent = 'Add a runner';
+    $('#profile-submit').textContent = 'Add runner';
+    $('#cancel-profile-edit').hidden = true;
+  }
+
+  function resetMeasurementForm() {
+    editingMeasurementId = null;
+    editingMeasurementProfileId = null;
+    measurementFormDirty = false;
+    const form = $('#measurement-form');
+    form.reset();
+    form.elements.date.value = today;
+    $('#measurement-submit').textContent = 'Save measurement';
+    $('#cancel-measurement-edit').hidden = true;
+  }
+
+  function measurementDimension(form, field, unitField) {
+    const value = Tracker.number(form.elements[field].value);
+    return value === null ? null : { value, unit: form.elements[unitField].value };
+  }
+
+  $('#cancel-profile-edit').addEventListener('click', resetProfileForm);
+  $('#cancel-measurement-edit').addEventListener('click', resetMeasurementForm);
+  $('#measurement-form').addEventListener('input', () => {
+    measurementFormDirty = true;
+  });
+  $('#measurement-form').addEventListener('change', () => {
+    measurementFormDirty = true;
+  });
+
+  $('#measurement-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const profileId = editingMeasurementProfileId || selectedProfileId;
+    const profile = state.profiles.find(item => item.id === profileId);
+    if (!profile) {
+      notify('Choose a runner before adding measurements.');
+      return;
+    }
+    const measurement = {
+      id: editingMeasurementId || id(),
+      date: form.elements.date.value,
+      age: Tracker.number(form.elements.age.value),
+      height: measurementDimension(form, 'height', 'heightUnit'),
+      weight: measurementDimension(form, 'weight', 'weightUnit'),
+      bodyFat: Tracker.number(form.elements.bodyFat.value),
+      chest: measurementDimension(form, 'chest', 'chestUnit'),
+      waist: measurementDimension(form, 'waist', 'waistUnit'),
+      shoeSize: measurementDimension(form, 'shoeSize', 'shoeSizeUnit')
+    };
+    if (!Object.keys(measurement).some(field => field !== 'id' && field !== 'date' && measurement[field] !== null)) {
+      notify('Enter at least one measurement.');
+      return;
+    }
+    state.profiles = state.profiles.map(item => item.id === profile.id
+      ? Tracker.saveMeasurement(item, measurement)
+      : item);
+    if (save()) {
+      resetMeasurementForm();
+      notify('Measurement saved.');
     }
   });
 
@@ -243,8 +385,16 @@
     event.preventDefault();
     const form = event.currentTarget;
     const name = form.elements.name.value.trim();
-    if (!name || !state.profiles.some(profile => profile.id === form.elements.profileId.value)) return;
-    const entry = { id: editingRace || id(), profileId: form.elements.profileId.value, name, date: form.elements.date.value, distance: Tracker.number(form.elements.distance.value) };
+    const profileIds = Array.from(form.querySelectorAll('input[name="profileIds"]:checked'), input => input.value);
+    if (!name) {
+      notify('Enter a race name.');
+      return;
+    }
+    if (!profileIds.length || profileIds.some(profileId => !state.profiles.some(profile => profile.id === profileId))) {
+      notify('Select at least one runner for the race.');
+      return;
+    }
+    const entry = { id: editingRace || id(), profileIds, name, date: form.elements.date.value, distance: Tracker.number(form.elements.distance.value) };
     if (editingRace) state.races = state.races.map(item => item.id === editingRace ? entry : item);
     else state.races.push(entry);
     if (save()) {
@@ -279,6 +429,10 @@
         form.elements[field].value = entry[field] ?? '';
       }
     });
+    const participants = new Set(Tracker.raceParticipants(entry));
+    form.querySelectorAll('input[name="profileIds"]').forEach(input => {
+      input.checked = participants.has(input.value);
+    });
     editingRace = entry.id;
     $('#race-form-title').textContent = 'Edit race';
     $('#race-submit').innerHTML = 'Save race <span>↗</span>';
@@ -302,22 +456,63 @@
     else resetRace();
     form.elements.date.value = selectedDate;
     const filteredProfile = $('#profile-filter').value;
-    if (filteredProfile) form.elements.profileId.value = filteredProfile;
+    if (filteredProfile && kind === 'race') {
+      form.querySelectorAll('input[name="profileIds"]').forEach(input => {
+        input.checked = input.value === filteredProfile;
+      });
+    } else if (filteredProfile) {
+      form.elements.profileId.value = filteredProfile;
+    }
     form.scrollIntoView({ behavior: 'smooth', block: 'center' });
     form.elements.name.focus({ preventScroll: true });
   }
 
   function selectTab(selectedTab) {
-    const showCalendar = selectedTab === 'calendar';
-    $('#calendar-view').hidden = !showCalendar;
-    $('#dashboard-view').hidden = showCalendar;
+    ['calendar', 'dashboard', 'runners'].forEach(name => {
+      $(`#${name}-view`).hidden = name !== selectedTab;
+    });
     document.querySelectorAll('[data-tab]').forEach(tab => {
       const selected = tab.dataset.tab === selectedTab;
       tab.classList.toggle('active', selected);
       tab.setAttribute('aria-selected', String(selected));
       tab.tabIndex = selected ? 0 : -1;
     });
-    if (!showCalendar) renderDashboard();
+    if (selectedTab === 'dashboard') renderDashboard();
+    if (selectedTab === 'runners') renderRunnerTab();
+  }
+
+  function beginMeasurementEdit(profile, measurement) {
+    const form = $('#measurement-form');
+    form.reset();
+    measurementFormDirty = false;
+    form.elements.date.value = measurement.date;
+    form.elements.age.value = measurement.age ?? '';
+    form.elements.bodyFat.value = measurement.bodyFat ?? '';
+    ['height', 'weight', 'chest', 'waist', 'shoeSize'].forEach(field => {
+      const value = measurement[field];
+      form.elements[field].value = value ? value.value : '';
+      form.elements[`${field}Unit`].value = value ? value.unit : form.elements[`${field}Unit`].options[0].value;
+    });
+    editingMeasurementId = measurement.id;
+    editingMeasurementProfileId = profile.id;
+    $('#measurement-submit').textContent = 'Save changes';
+    $('#cancel-measurement-edit').hidden = false;
+    form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function saveProfileDelete(profile) {
+    state.profiles = state.profiles.filter(item => item.id !== profile.id);
+    state.workouts = state.workouts.filter(item => item.profileId !== profile.id);
+    state.races = Tracker.removeRaceParticipant(state.races, profile.id);
+    if (selectedProfileId === profile.id) {
+      resetMeasurementForm();
+      selectedProfileId = null;
+    }
+    if (editingProfileId === profile.id) resetProfileForm();
+    if (editingMeasurementProfileId === profile.id) resetMeasurementForm();
+    resetWorkout();
+    resetRace();
+    if (save()) notify(`${profile.name} deleted.`);
   }
 
   document.addEventListener('click', event => {
@@ -329,6 +524,45 @@
     const button = event.target.closest('[data-action]');
     if (!button) return;
     const { action, id: entryId } = button.dataset;
+    if (action === 'select-runner') {
+      if ((editingMeasurementId || measurementFormDirty) && selectedProfileId !== entryId) {
+        if (!confirm('Discard the measurement entry in progress?')) return;
+        resetMeasurementForm();
+      }
+      selectedProfileId = entryId;
+      renderRunnerTab();
+      return;
+    }
+    if (action === 'edit-profile') {
+      const profile = state.profiles.find(item => item.id === entryId);
+      if (!profile) return;
+      editingProfileId = profile.id;
+      $('#profile-form').elements.name.value = profile.name;
+      $('#profile-form').elements.gender.value = profile.gender || '';
+      $('#profile-form-title').textContent = 'Edit runner';
+      $('#profile-submit').textContent = 'Save runner';
+      $('#cancel-profile-edit').hidden = false;
+      $('#profile-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      $('#profile-form').elements.name.focus({ preventScroll: true });
+      return;
+    }
+    if (action === 'edit-measurement' || action === 'delete-measurement') {
+      const profile = state.profiles.find(item => item.id === selectedProfileId);
+      const measurement = profile && Array.isArray(profile.measurements)
+        ? profile.measurements.find(item => item.id === entryId)
+        : null;
+      if (!profile || !measurement) return;
+      if (action === 'edit-measurement') {
+        beginMeasurementEdit(profile, measurement);
+      } else if (confirm(`Delete the measurements from ${displayDate(measurement.date)}?`)) {
+        state.profiles = state.profiles.map(item => item.id === profile.id
+          ? Tracker.deleteMeasurement(item, measurement.id)
+          : item);
+        if (editingMeasurementId === measurement.id) resetMeasurementForm();
+        if (save()) notify('Measurement deleted.');
+      }
+      return;
+    }
     if (action === 'previous-month' || action === 'next-month') {
       displayedMonth = new Date(displayedMonth.getFullYear(), displayedMonth.getMonth() + (action === 'next-month' ? 1 : -1), 1);
       selectedDate = dateString(displayedMonth);
@@ -376,12 +610,7 @@
     if (action === 'delete-profile') {
       const profile = state.profiles.find(item => item.id === entryId);
       if (!profile || !confirm(`Delete ${profile.name} and all their workouts and races?`)) return;
-      state.profiles = state.profiles.filter(item => item.id !== entryId);
-      state.workouts = state.workouts.filter(item => item.profileId !== entryId);
-      state.races = state.races.filter(item => item.profileId !== entryId);
-      resetWorkout();
-      resetRace();
-      save();
+      saveProfileDelete(profile);
       return;
     }
     const kind = action.endsWith('workout') ? 'workout' : 'race';

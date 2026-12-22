@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { number, recurrenceDates, monthGrid, updateWorkoutScope, deleteWorkoutScope, totals, monthlyMileage, distanceKm } = require('./tracker');
+const { number, recurrenceDates, monthGrid, updateWorkoutScope, deleteWorkoutScope, raceParticipants, removeRaceParticipant, saveMeasurement, deleteMeasurement, totals, monthlyMileage, distanceKm } = require('./tracker');
 
 test('empty values remain distinct from zero', () => {
   assert.equal(number(''), null);
@@ -31,6 +31,49 @@ test('summarises planned and actual mileage by month without counting missing ac
     { month: '2024-01', planned: 13, actual: 7 },
     { month: '2024-02', planned: 4, actual: 4.5 }
   ]);
+});
+
+test('counts shared races for every attendee and keeps the event when one attendee is removed', () => {
+  const races = [
+    { id: 'legacy', profileId: 'a', name: 'Legacy 5K' },
+    { id: 'shared', profileIds: ['a', 'b'], name: 'City race' }
+  ];
+  assert.deepEqual(raceParticipants(races[0]), ['a']);
+  assert.deepEqual(totals(
+    [{ id: 'a' }, { id: 'b' }],
+    [],
+    races
+  ).map(item => item.races), [2, 1]);
+  assert.deepEqual(removeRaceParticipant(races, 'a'), [
+    { id: 'shared', profileIds: ['b'], name: 'City race' }
+  ]);
+});
+
+test('editing and deleting a runner measurement preserves the rest of the dated history', () => {
+  const legacyProfile = { id: 'legacy', name: 'Legacy runner' };
+  const firstMeasurement = { id: 'first', date: '2026-01-01', age: 31 };
+  assert.deepEqual(saveMeasurement(legacyProfile, firstMeasurement), {
+    ...legacyProfile,
+    measurements: [firstMeasurement]
+  });
+
+  const profile = {
+    id: 'a',
+    name: 'Runner A',
+    measurements: [
+      { id: 'old', date: '2026-01-01', weight: 72 },
+      { id: 'latest', date: '2026-02-01', weight: 70 }
+    ]
+  };
+  const updated = saveMeasurement(profile, { id: 'latest', date: '2026-02-01', weight: 69 });
+  assert.deepEqual(updated.measurements, [
+    { id: 'old', date: '2026-01-01', weight: 72 },
+    { id: 'latest', date: '2026-02-01', weight: 69 }
+  ]);
+  assert.deepEqual(deleteMeasurement(updated, 'old').measurements, [
+    { id: 'latest', date: '2026-02-01', weight: 69 }
+  ]);
+  assert.equal(profile.measurements[1].weight, 70);
 });
 
 test('calculates GPX track distance without joining separate segments', () => {

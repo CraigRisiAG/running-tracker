@@ -23,6 +23,7 @@
     <nav class="tab-nav" role="tablist" aria-label="Running tracker views">
       <button id="calendar-tab" class="tab-button active" type="button" role="tab" aria-selected="true" aria-controls="calendar-view" data-tab="calendar">Calendar</button>
       <button id="dashboard-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="dashboard-view" data-tab="dashboard" tabindex="-1">Dashboard</button>
+      <button id="runners-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="runners-view" data-tab="runners" tabindex="-1">Runners</button>
     </nav>
 
     <section id="calendar-view" class="tab-panel" role="tabpanel" aria-labelledby="calendar-tab">
@@ -44,16 +45,6 @@
         </section>
       </div>
       <aside class="side-column">
-        <section class="panel">
-          <p class="eyebrow">YOUR PEOPLE</p><h2>Runners <span id="runner-count" class="count">0</span></h2>
-          <p class="section-copy">Give everyone their own calendar.</p>
-          <div id="profiles" class="profile-list"></div>
-          <form id="profile-form" class="inline-form">
-            <label class="sr-only" for="profile-name">Runner name</label>
-            <input id="profile-name" name="name" placeholder="Runner name" maxlength="60" required>
-            <button type="submit" class="button button-dark">Add</button>
-          </form>
-        </section>
         <section class="panel">
           <p class="eyebrow">MAKE IT HAPPEN</p><h2 id="form-title">Add a workout</h2>
           <p class="section-copy">Plan ahead or log what you actually did.</p>
@@ -83,7 +74,7 @@
         <section class="panel">
           <p class="eyebrow">SOMETHING TO AIM FOR</p><h2 id="race-form-title">Add a race</h2>
           <form id="race-form" class="stack-form">
-            <label>Runner<select name="profileId" class="profile-select" required></select></label>
+            <fieldset class="participant-picker"><legend>Runners attending</legend><div id="race-participant-list" class="participant-list"></div></fieldset>
             <label>Race name<input name="name" placeholder="e.g. City half marathon" maxlength="100" required></label>
             <div class="form-row"><label>Date<input name="date" type="date" required></label><label>Distance <span>(km)</span><input name="distance" type="number" min="0" max="10000" step="any" placeholder="21.1" required></label></div>
             <button class="button button-outline" type="submit" id="race-submit">Add race <span>↗</span></button>
@@ -102,6 +93,38 @@
         </section>
       </aside>
     </div>
+    </section>
+
+    <section id="runners-view" class="tab-panel runners-view" role="tabpanel" aria-labelledby="runners-tab" hidden>
+      <div class="runner-page-grid">
+        <section class="panel" aria-labelledby="runner-management-title">
+          <p class="eyebrow">YOUR PEOPLE</p><h2 id="runner-management-title">Runners <span id="runner-count" class="count">0</span></h2>
+          <p class="section-copy">Create profiles and choose a runner to review their measurements.</p>
+          <div id="profiles" class="profile-list"></div>
+          <form id="profile-form" class="stack-form runner-form">
+            <h3 id="profile-form-title">Add a runner</h3>
+            <label>Name<input id="profile-name" name="name" placeholder="Runner name" maxlength="60" required></label>
+            <label>Gender <span>(optional)</span><input name="gender" maxlength="60" placeholder="Self-describe or leave blank"></label>
+            <button type="submit" class="button button-dark" id="profile-submit">Add runner</button>
+            <button type="button" class="button button-plain" id="cancel-profile-edit" hidden>Cancel edit</button>
+          </form>
+        </section>
+        <section class="panel measurement-panel" id="measurement-panel" aria-labelledby="measurement-title">
+          <p class="eyebrow">MEASUREMENTS</p><h2 id="measurement-title">Choose a runner</h2>
+          <p class="section-copy">Record dated measurements over time. Units can be selected for each entry.</p>
+          <p class="measurement-privacy">Measurements are saved locally in this browser on this device.</p>
+          <form id="measurement-form" class="stack-form" hidden>
+            <label>Date<input type="date" name="date" required></label>
+            <div class="form-row"><label>Age <span>(years)</span><input type="number" name="age" min="0" max="150" step="1" placeholder="—"></label><label>Body fat <span>(%)</span><input type="number" name="bodyFat" min="0" max="100" step="any" placeholder="—"></label></div>
+            <div class="form-row"><div class="measurement-dimension"><span>Height</span><div class="measurement-input"><input type="number" name="height" aria-label="Height value" min="0" max="300" step="any" placeholder="—"><select name="heightUnit" aria-label="Height unit"><option value="cm">cm</option><option value="in">in</option></select></div></div><div class="measurement-dimension"><span>Weight</span><div class="measurement-input"><input type="number" name="weight" aria-label="Weight value" min="0" max="1000" step="any" placeholder="—"><select name="weightUnit" aria-label="Weight unit"><option value="kg">kg</option><option value="lb">lb</option></select></div></div></div>
+            <div class="form-row"><div class="measurement-dimension"><span>Chest</span><div class="measurement-input"><input type="number" name="chest" aria-label="Chest value" min="0" max="300" step="any" placeholder="—"><select name="chestUnit" aria-label="Chest unit"><option value="cm">cm</option><option value="in">in</option></select></div></div><div class="measurement-dimension"><span>Waist</span><div class="measurement-input"><input type="number" name="waist" aria-label="Waist value" min="0" max="300" step="any" placeholder="—"><select name="waistUnit" aria-label="Waist unit"><option value="cm">cm</option><option value="in">in</option></select></div></div></div>
+            <div class="measurement-dimension"><span>Shoe size</span><div class="measurement-input"><input type="number" name="shoeSize" aria-label="Shoe size value" min="0" max="60" step="any" placeholder="—"><select name="shoeSizeUnit" aria-label="Shoe size system"><option value="EU">EU</option><option value="US">US</option><option value="UK">UK</option></select></div></div>
+            <button type="submit" class="button button-green" id="measurement-submit">Save measurement</button>
+            <button type="button" class="button button-plain" id="cancel-measurement-edit" hidden>Cancel edit</button>
+          </form>
+          <div id="measurement-history" class="measurement-history"></div>
+        </section>
+      </div>
     </section>
 
     <section id="dashboard-view" class="tab-panel dashboard-view" role="tabpanel" aria-labelledby="dashboard-tab" hidden>
