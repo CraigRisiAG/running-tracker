@@ -81,6 +81,7 @@
             <fieldset class="participant-picker"><legend>Runners attending</legend><div id="race-participant-list" class="participant-list"></div></fieldset>
             <label>Race name<input name="name" placeholder="e.g. City half marathon" maxlength="100" required></label>
             <div class="form-row"><label>Date<input name="date" type="date" required></label><label>Distance <span data-distance-unit>(km)</span><input name="distance" type="number" min="0" max="10000" step="any" required></label></div>
+            <fieldset class="participant-picker"><legend>Finish times <span>(optional)</span></legend><p class="race-results-help">Enter hours:minutes:seconds for each finisher, for example 1:45:30. Removing an attendee also removes their result.</p><div id="race-result-list" class="race-result-list"></div></fieldset>
             <button class="button button-outline" type="submit" id="race-submit">Add race <span>↗</span></button>
             <button class="button button-plain" type="button" id="cancel-race-edit" hidden>Cancel edit</button>
           </form>
@@ -188,7 +189,7 @@
           <h3>4. Add a race with multiple runners</h3>
           <ol>
             <li>On <strong>Calendar</strong>, select a date and <strong>+ Race</strong>. Tick every runner attending, then enter the race name, date, and distance in your chosen units.</li>
-            <li>Select <strong>Add race</strong>. Select the race on the calendar to edit its details or attendees, or use its <strong>×</strong> button to delete the race for everyone.</li>
+            <li>Select <strong>Add race</strong>. After the race, select it on the calendar to enter each finisher's time as hours:minutes:seconds and save. Removing an attendee also removes their result; the <strong>×</strong> button deletes the race for everyone.</li>
           </ol>
         </section>
 
@@ -204,7 +205,7 @@
 
         <section>
           <h3>6. Review progress</h3>
-          <p>Open <strong>Dashboard</strong> for all-time team totals and runner breakdowns. The mileage chart compares planned and actual workout distance over the last 12 months; use its runner filter to view one person. Race distances are not added to workout mileage.</p>
+          <p>Open <strong>Dashboard</strong> for team totals, runner breakdowns, and runner-filtered performance. Training pace uses total actual time divided by total actual distance for workouts with positive values for both. Race pace, distance, and best times use logged finishers with a positive race distance; a shared race counts once as an event but once per finisher in result totals. The mileage chart covers the last 12 months; race distances are not added to workout mileage.</p>
         </section>
 
         <section>
@@ -259,10 +260,26 @@
           <article class="metric"><span>RACES</span><strong id="metric-races">0</strong><small>on the calendar</small></article>
         </div>
       </section>
+      <section class="panel performance-panel" aria-labelledby="performance-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">YOUR PROGRESS</p><h2 id="performance-title">Training &amp; race performance</h2><p class="section-copy">All-time results. Pace uses total time divided by total distance for entries with both values.</p></div>
+          <label class="filter-label">Runner <select id="dashboard-profile-filter" aria-label="Filter performance and mileage by runner"><option value="">All runners</option></select></label>
+        </div>
+        <div class="metrics performance-metrics">
+          <article class="metric"><span>AVG TRAINING PACE</span><strong id="metric-training-pace">—</strong><small>actual workouts with distance and time</small></article>
+          <article class="metric"><span>RACE EVENTS</span><strong id="metric-race-events">0</strong><small>scheduled across all dates</small></article>
+          <article class="metric"><span>UPCOMING RACES</span><strong id="metric-upcoming-races">0</strong><small>today and future dates</small></article>
+          <article class="metric"><span>RECORDED FINISHES</span><strong id="metric-race-finishes">0</strong><small>one per runner with a finish time</small></article>
+          <article class="metric"><span>RACE DISTANCE</span><strong id="metric-race-distance">0</strong><small>across recorded finishes</small></article>
+          <article class="metric"><span>AVG RACE PACE</span><strong id="metric-race-pace">—</strong><small>recorded finishes with distance</small></article>
+        </div>
+        <h3 class="race-best-title">Best finish times by distance</h3>
+        <p class="section-copy">Fastest recorded finish at each exact distance for the selected runner or team.</p>
+        <div id="race-best-times" class="race-best-times"></div>
+      </section>
       <section class="panel mileage-panel" aria-labelledby="mileage-title">
         <div class="section-heading">
           <div><p class="eyebrow">MILES IN MOTION</p><h2 id="mileage-title">Actual mileage</h2><p class="section-copy">Monthly planned and completed distance over the last 12 months.</p></div>
-          <label class="filter-label">Runner <select id="dashboard-profile-filter" aria-label="Filter dashboard mileage by runner"><option value="">All runners</option></select></label>
         </div>
         <p id="mileage-summary" class="mileage-summary"></p>
         <div class="mileage-legend"><span><i class="planned-key"></i>Planned</span><span><i class="actual-key"></i>Actual</span></div>

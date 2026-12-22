@@ -12,6 +12,7 @@
   let storageAvailable = true;
   let editingWorkout = null;
   let editingRace = null;
+  let raceResultDraft = new Map();
   let editingProfileId = null;
   let editingMeasurementId = null;
   let editingMeasurementProfileId = null;
@@ -39,6 +40,12 @@
   const displayDistance = value => format(Tracker.distanceFromKm(value, distanceUnit()));
   const distanceText = value => `${displayDistance(value)} ${distanceUnit()}`;
   const inputNumber = value => value === null ? '' : String(value);
+
+  function displayPace(minutesPerKm) {
+    if (minutesPerKm === null) return '—';
+    const seconds = Math.round(minutesPerKm * 60 / Tracker.distanceFromKm(1, distanceUnit()));
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} /${distanceUnit()}`;
+  }
 
   function readDistance(input, unit) {
     if (input.dataset.distanceInput === input.value && input.dataset.distanceUnit === unit) {
@@ -178,6 +185,17 @@
     ));
     const monthKeys = monthDates.map(date => dateString(date).slice(0, 7));
     const workouts = state.workouts.filter(workout => !selectedProfile || workout.profileId === selectedProfile);
+    const performance = Tracker.raceStats(state.races, selectedProfile, today);
+    $('#metric-training-pace').textContent = displayPace(Tracker.averageTrainingPace(workouts));
+    $('#metric-race-events').textContent = performance.races;
+    $('#metric-upcoming-races').textContent = performance.upcoming;
+    $('#metric-race-finishes').textContent = performance.finishes;
+    $('#metric-race-distance').textContent = distanceText(performance.distance);
+    $('#metric-race-pace').textContent = displayPace(performance.pace);
+    $('#race-best-times').innerHTML = performance.best.length ? performance.best.map(result => {
+      const runner = state.profiles.find(profile => profile.id === result.profileId);
+      return `<div class="race-best-row"><strong>${distanceText(result.distance)} · ${Tracker.formatFinishTime(result.seconds)}</strong><span>${escape(runner ? runner.name : 'Unknown runner')} · ${escape(result.raceName)} · ${escape(displayDate(result.date))}</span></div>`;
+    }).join('') : '<p class="measurement-empty">No finish times recorded yet. Edit a race in the calendar to add results.</p>';
     const mileage = Tracker.monthlyMileage(workouts, monthKeys);
     const maxDistance = Math.max(0, ...mileage.map(month => Math.max(month.planned, month.actual))) || 1;
     const actualTotal = mileage.reduce((sum, month) => sum + month.actual, 0);
@@ -189,6 +207,16 @@
       const actualWidth = Math.min(100, (month.actual / maxDistance) * 100);
       return `<div class="month-bar-row"><span class="month-bar-label">${escape(monthLabel)}</span><div class="month-bar-pair"><div class="bar-track" aria-label="${distanceText(month.planned)} planned"><span class="planned-bar" style="width:${plannedWidth}%"></span></div><div class="bar-track" aria-label="${distanceText(month.actual)} actual"><span class="actual-bar" style="width:${actualWidth}%"></span></div></div><span class="month-bar-values"><strong>${distanceText(month.actual)}</strong><small>Plan ${distanceText(month.planned)}</small></span></div>`;
     }).join('');
+  }
+
+  function syncRaceResultInputs() {
+    const selected = new Set(Array.from(
+      document.querySelectorAll('#race-participant-list input[name="profileIds"]:checked'),
+      input => input.value
+    ));
+    $('#race-result-list').innerHTML = state.profiles.filter(profile => selected.has(profile.id))
+      .map(profile => `<label>Finish time for ${escape(profile.name)}<input type="text" data-finish-profile-id="${escape(profile.id)}" value="${escape(raceResultDraft.get(profile.id) || '')}" maxlength="9" placeholder="h:mm:ss"></label>`)
+      .join('');
   }
 
   function renderRunnerTab() {
@@ -336,6 +364,7 @@
     document.querySelectorAll('#race-participant-list input[name="profileIds"]').forEach(input => {
       input.checked = selectedRaceParticipants.has(input.value);
     });
+    syncRaceResultInputs();
 
     const breakdown = Tracker.totals(state.profiles, state.workouts, state.races);
     $('#metric-runners').textContent = state.profiles.length;
@@ -529,6 +558,8 @@
   function resetRace() {
     editingRace = null;
     $('#race-form').reset();
+    raceResultDraft = new Map();
+    syncRaceResultInputs();
     $('#race-form-title').textContent = 'Add a race';
     $('#race-submit').innerHTML = 'Add race <span>↗</span>';
     $('#cancel-race-edit').hidden = true;
@@ -536,6 +567,11 @@
 
   $('#cancel-edit').addEventListener('click', resetWorkout);
   $('#cancel-race-edit').addEventListener('click', resetRace);
+  $('#race-participant-list').addEventListener('change', syncRaceResultInputs);
+  $('#race-result-list').addEventListener('input', event => {
+    const input = event.target;
+    if (input.dataset.finishProfileId) raceResultDraft.set(input.dataset.finishProfileId, input.value);
+  });
   $('#workout-form').elements.repeat.addEventListener('change', syncRecurrenceControls);
   $('#workout-form').elements.repeatFrequency.addEventListener('change', syncRecurrenceControls);
 
@@ -596,7 +632,20 @@
       notify('Select at least one runner for the race.');
       return;
     }
+    const finishTimes = {};
+    for (const input of form.querySelectorAll('[data-finish-profile-id]')) {
+      try {
+        const seconds = Tracker.parseFinishTime(input.value);
+        if (seconds !== null) finishTimes[input.dataset.finishProfileId] = seconds;
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        notify(error.message);
+        input.focus();
+        return;
+      }
+    }
     const entry = { id: editingRace || id(), profileIds, name, date: form.elements.date.value, distance: readDistance(form.elements.distance, distanceUnit()) };
+    if (Object.keys(finishTimes).length) entry.finishTimes = finishTimes;
     if (editingRace) state.races = state.races.map(item => item.id === editingRace ? entry : item);
     else state.races.push(entry);
     if (save()) {
@@ -638,6 +687,10 @@
     form.querySelectorAll('input[name="profileIds"]').forEach(input => {
       input.checked = participants.has(input.value);
     });
+    raceResultDraft = new Map(Object.entries(entry.finishTimes || {})
+      .filter(([, seconds]) => Number.isSafeInteger(seconds) && seconds > 0)
+      .map(([profileId, seconds]) => [profileId, Tracker.formatFinishTime(seconds)]));
+    syncRaceResultInputs();
     editingRace = entry.id;
     $('#race-form-title').textContent = 'Edit race';
     $('#race-submit').innerHTML = 'Save race <span>↗</span>';
@@ -665,6 +718,7 @@
       form.querySelectorAll('input[name="profileIds"]').forEach(input => {
         input.checked = input.value === filteredProfile;
       });
+      syncRaceResultInputs();
     } else if (filteredProfile) {
       form.elements.profileId.value = filteredProfile;
     }

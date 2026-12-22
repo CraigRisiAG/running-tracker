@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { number, distanceFromKm, distanceToKm, recurrenceDates, monthGrid, updateWorkoutScope, deleteWorkoutScope, raceParticipants, removeRaceParticipant, saveMeasurement, deleteMeasurement, totals, monthlyMileage, distanceKm } = require('./tracker');
+const { number, distanceFromKm, distanceToKm, recurrenceDates, monthGrid, updateWorkoutScope, deleteWorkoutScope, raceParticipants, removeRaceParticipant, parseFinishTime, formatFinishTime, averageTrainingPace, raceStats, saveMeasurement, deleteMeasurement, totals, monthlyMileage, distanceKm } = require('./tracker');
 const { getPlans, createSchedule } = require('./training-plans');
 
 test('empty values remain distinct from zero', () => {
@@ -59,6 +59,65 @@ test('counts shared races for every attendee and keeps the event when one attend
   assert.deepEqual(removeRaceParticipant(races, 'a'), [
     { id: 'shared', profileIds: ['b'], name: 'City race' }
   ]);
+});
+
+test('calculates weighted training pace only from workouts with positive actual distance and time', () => {
+  const workouts = [
+    { profileId: 'a', actualDistance: 5, actualMinutes: 25 },
+    { profileId: 'a', actualDistance: 15, actualMinutes: 90 },
+    { profileId: 'a', actualDistance: 5, actualMinutes: null },
+    { profileId: 'a', actualDistance: 0, actualMinutes: 10 },
+    { profileId: 'a', actualDistance: 5, actualMinutes: 0 },
+    { profileId: 'a', actualDistance: 'invalid', actualMinutes: 50 },
+    { profileId: 'b', actualDistance: 10, actualMinutes: 70 }
+  ];
+  assert.equal(averageTrainingPace(workouts.filter(workout => workout.profileId === 'a')), 5.75);
+  assert.equal(averageTrainingPace(workouts), 185 / 30);
+  assert.equal(averageTrainingPace([{ actualDistance: 0, actualMinutes: 0 }]), null);
+});
+
+test('records race finish times and rejects malformed or zero durations', () => {
+  assert.equal(parseFinishTime('1:05:03'), 3903);
+  assert.equal(formatFinishTime(3903), '1:05:03');
+  assert.equal(parseFinishTime(''), null);
+  assert.throws(() => parseFinishTime('1:60:00'), /hours:minutes:seconds/);
+  assert.throws(() => parseFinishTime('0:00:00'), /greater than zero/);
+});
+
+test('summarises race finishes per participant and compares best times only at the same distance', () => {
+  const races = [
+    { id: 'one', name: '5K', date: '2026-01-01', distance: 5, profileIds: ['a', 'b'], finishTimes: { a: 1500, b: 1800 } },
+    { id: 'two', name: 'Another 5K', date: '2026-02-01', distance: 5, profileId: 'a', finishTimes: { a: 1400 } },
+    { id: 'three', name: '10K', date: '2026-03-01', distance: 10, profileIds: ['a'], finishTimes: { a: 3000 } },
+    { id: 'future', name: 'Future', date: '2027-01-01', distance: 5, profileIds: ['a', 'b'] }
+  ];
+  const a = raceStats(races, 'a', '2026-12-01');
+  assert.equal(a.races, 4);
+  assert.equal(a.upcoming, 1);
+  assert.equal(a.finishes, 3);
+  assert.equal(a.distance, 20);
+  assert.equal(a.pace, 5900 / 60 / 20);
+  assert.deepEqual(a.best.map(item => [item.distance, item.seconds, item.profileId]), [[5, 1400, 'a'], [10, 3000, 'a']]);
+  const b = raceStats(races, 'b', '2026-12-01');
+  assert.equal(b.races, 2);
+  assert.equal(b.finishes, 1);
+  assert.equal(b.distance, 5);
+  const all = raceStats(races, '', '2026-12-01');
+  assert.equal(all.races, 4);
+  assert.equal(all.finishes, 4);
+  assert.equal(all.distance, 25);
+  assert.deepEqual(raceStats([], '', '2026-12-01').best, []);
+  const missingDistance = raceStats([
+    { date: '2026-01-01', profileIds: ['a'], distance: 0, finishTimes: { a: 1200 } },
+    { date: '2026-01-02', profileIds: ['a'], finishTimes: { a: 1500 } }
+  ], 'a', '2026-12-01');
+  assert.equal(missingDistance.finishes, 2);
+  assert.equal(missingDistance.distance, 0);
+  assert.equal(missingDistance.pace, null);
+  assert.deepEqual(missingDistance.best, []);
+  const remaining = removeRaceParticipant([races[0]], 'a');
+  assert.deepEqual(remaining[0].finishTimes, { b: 1800 });
+  assert.equal(raceStats(remaining, 'b', '2026-12-01').finishes, 1);
 });
 
 test('editing and deleting a runner measurement preserves the rest of the dated history', () => {

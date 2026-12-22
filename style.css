@@ -28,6 +28,13 @@ footer{padding:35px 0;color:#b5c0b6;font-size:9px;letter-spacing:1.2px;font-weig
 .tab-button.active:after{position:absolute;right:12px;bottom:-1px;left:12px;height:3px;border-radius:3px 3px 0 0;background:#91b67b;content:""}
 .dashboard-view{display:grid;gap:20px}
 .dashboard-view .overview{margin:0}
+.performance-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.performance-metrics .metric{background:#f8faf6;padding:16px}
+.performance-metrics .metric strong{font-size:23px}
+.race-best-title{margin:24px 0 0;color:#344d3c;font-size:14px}
+.race-best-times{display:grid;gap:8px}
+.race-best-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px 12px;padding:10px 0;border-top:1px solid #edf0ea;color:#617463;font-size:12px}
+.race-best-row strong{color:#344d3c}
 .mileage-panel{min-width:0}
 .mileage-summary{margin:0 0 10px;color:#40584b;font-size:13px;font-weight:700}
 .mileage-legend{display:flex;gap:16px;margin:0 0 10px;color:#89968b;font-size:10px}
@@ -148,6 +155,11 @@ footer{padding:35px 0;color:#b5c0b6;font-size:9px;letter-spacing:1.2px;font-weig
 .participant-option{display:flex;min-width:0;align-items:center;gap:7px;padding:8px;border:1px solid #e3e9e1;border-radius:6px;background:#fff}
 .stack-form .participant-option input{display:inline-block;width:auto;margin:0}
 .participant-option span{overflow:hidden;color:#455e4d;text-overflow:ellipsis;white-space:nowrap}
+.participant-picker legend span{color:#9ba99e;font-weight:400}
+.race-results-help{margin:0 0 8px;color:#849087;font-size:10px;line-height:1.5}
+.race-result-list{display:grid;gap:8px}
+.race-result-list label{display:grid;gap:4px}
+.stack-form .race-result-list input{margin:0}
 #series-dialog{width:min(440px,calc(100% - 32px));padding:0;border:1px solid #e9ede5;border-radius:12px;color:#1b3028;box-shadow:0 12px 45px #13281d33}
 #series-dialog::backdrop{background:#172d2580}
 .series-dialog-content{padding:24px}
@@ -158,5 +170,6 @@ footer{padding:35px 0;color:#b5c0b6;font-size:9px;letter-spacing:1.2px;font-weig
 @media(max-width:850px){.content-grid{grid-template-columns:1fr}.side-column{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:850px){.runner-page-grid{grid-template-columns:1fr}}
 @media(max-width:850px){.calendar-day{min-height:118px}}
+@media(max-width:850px){.performance-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.topbar{height:64px}.top-note,.intro-mark{display:none}.intro{padding:38px 0 32px}.side-column{grid-template-columns:1fr}.section-heading{flex-wrap:wrap}.muted{padding-top:0}.calendar-entry{gap:8px;align-items:flex-start}.entry-actions{flex-direction:column;gap:0}.breakdown-header,.breakdown-row{grid-template-columns:1.5fr 1fr 1fr .6fr;gap:5px}.breakdown-row .avatar{display:none}.panel{padding:19px}.calendar-toolbar{align-items:flex-start;flex-direction:column}.calendar-actions{justify-content:flex-start}.calendar-actions>span{width:100%}.month-nav h3{min-width:120px}.calendar-legend{gap:7px 10px}.guide-form{grid-template-columns:1fr}.training-plan-preview,.guide-form>button{grid-column:auto}}
 @media(max-width:520px){.month-bar-row{grid-template-columns:48px minmax(65px,1fr) 82px;gap:7px}.month-bar-values small{font-size:8px}}

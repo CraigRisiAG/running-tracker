@@ -126,8 +126,73 @@
       if (!profileIds.length) return [];
       const updated = { ...race, profileIds };
       delete updated.profileId;
+      if (race.finishTimes) {
+        updated.finishTimes = Object.fromEntries(Object.entries(race.finishTimes).filter(([id]) => id !== profileId));
+      }
       return [updated];
     });
+  }
+
+  function parseFinishTime(value) {
+    if (!value.trim()) return null;
+    const match = /^(\d{1,3}):([0-5]\d):([0-5]\d)$/.exec(value.trim());
+    if (!match) throw new RangeError('Enter finish times as hours:minutes:seconds, for example 1:45:30.');
+    const seconds = Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
+    if (!seconds) throw new RangeError('Finish time must be greater than zero.');
+    return seconds;
+  }
+
+  function formatFinishTime(seconds) {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor(seconds % 3600 / 60);
+    return `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+  }
+
+  function averageTrainingPace(workouts) {
+    let distance = 0;
+    let minutes = 0;
+    workouts.forEach(workout => {
+      const actualDistance = number(workout.actualDistance);
+      const actualMinutes = number(workout.actualMinutes);
+      if (actualDistance > 0 && actualMinutes > 0) {
+        distance += actualDistance;
+        minutes += actualMinutes;
+      }
+    });
+    return distance ? minutes / distance : null;
+  }
+
+  function raceStats(races, profileId, today) {
+    const relevant = races.filter(race => !profileId || raceParticipants(race).includes(profileId));
+    const best = new Map();
+    let finishes = 0;
+    let distance = 0;
+    let seconds = 0;
+    relevant.forEach(race => {
+      const raceDistance = number(race.distance);
+      const participants = new Set(raceParticipants(race));
+      participants.forEach(id => {
+        if (profileId && id !== profileId) return;
+        const time = race.finishTimes?.[id];
+        if (!Number.isSafeInteger(time) || time <= 0) return;
+        finishes++;
+        if (!(raceDistance > 0)) return;
+        distance += raceDistance;
+        seconds += time;
+        const previous = best.get(raceDistance);
+        if (!previous || time < previous.seconds) {
+          best.set(raceDistance, { distance: raceDistance, seconds: time, profileId: id, raceName: race.name, date: race.date });
+        }
+      });
+    });
+    return {
+      races: relevant.length,
+      upcoming: relevant.filter(race => race.date >= today).length,
+      finishes,
+      distance,
+      pace: distance ? seconds / 60 / distance : null,
+      best: Array.from(best.values()).sort((a, b) => a.distance - b.distance)
+    };
   }
 
   function saveMeasurement(profile, measurement) {
@@ -196,6 +261,10 @@
     deleteWorkoutScope,
     raceParticipants,
     removeRaceParticipant,
+    parseFinishTime,
+    formatFinishTime,
+    averageTrainingPace,
+    raceStats,
     saveMeasurement,
     deleteMeasurement,
     totals,
