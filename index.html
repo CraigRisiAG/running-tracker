@@ -26,6 +26,7 @@
       <button id="dashboard-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="dashboard-view" data-tab="dashboard" tabindex="-1">Dashboard</button>
       <button id="runners-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="runners-view" data-tab="runners" tabindex="-1">Runners</button>
       <button id="training-guide-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="training-guide-view" data-tab="training-guide" tabindex="-1">Training Guide</button>
+      <button id="how-to-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="how-to-view" data-tab="how-to" tabindex="-1">How to Use</button>
     </nav>
 
     <section id="calendar-view" class="tab-panel" role="tabpanel" aria-labelledby="calendar-tab">
@@ -145,6 +146,81 @@
         </form>
         <p class="guide-note">Plans are general, editable schedules rather than individualized coaching. Beginner-friendly plans assume an existing running base; choose an ultra target appropriate to your experience.</p>
       </section>
+    </section>
+
+    <section id="how-to-view" class="tab-panel how-to-view" role="tabpanel" aria-labelledby="how-to-tab" hidden>
+      <div class="panel how-to-panel">
+        <p class="eyebrow">GET THE MOST OUT OF STRIDEBOARD</p>
+        <h2>How to Use</h2>
+        <p class="section-copy">Start by adding a runner, then plan sessions or import a training guide. Return to the calendar after each run to log what you actually did.</p>
+
+        <section>
+          <h3>1. Add runners and measurements</h3>
+          <ol>
+            <li>Open <strong>Runners</strong>, enter a name and optional gender, and select <strong>Add runner</strong>. Repeat for each person.</li>
+            <li>Select <strong>Measurements</strong> beside a runner. Choose a date, enter at least one measurement, select units where available, and select <strong>Save measurement</strong>.</li>
+            <li>Use <strong>Edit</strong> or <strong>Delete</strong> beside a runner or dated measurement to change it. Deleting a runner removes their workouts and measurements; shared races remain for other participants.</li>
+          </ol>
+        </section>
+
+        <section>
+          <h3>2. Plan and log training</h3>
+          <ol>
+            <li>Open <strong>Calendar</strong>, navigate with the month arrows or <strong>Today</strong>, and select a date. Use <strong>Showing</strong> to filter events by runner.</li>
+            <li>Select <strong>+ Training</strong>, choose a runner, and enter a name and date. Add planned distance in kilometres, planned time in minutes, and notes as needed; select <strong>Add workout</strong>.</li>
+            <li>After a run, select its calendar event, enter the actual distance and/or time, and select <strong>Save workout</strong>. Planned and actual values are shown separately.</li>
+            <li>To remove an event, select its <strong>×</strong> button and confirm. Use <strong>Cancel edit</strong> if you do not want to save changes.</li>
+          </ol>
+          <p>Use the calendar key to distinguish upcoming training, races, missed workouts, and workouts with actual results. A past workout without an actual distance or time is marked missed.</p>
+        </section>
+
+        <section>
+          <h3>3. Repeat a workout</h3>
+          <ol>
+            <li>When adding a workout, select <strong>Repeat this training</strong>. Choose daily, weekly, selected weekdays, every two weeks, or monthly.</li>
+            <li>For selected weekdays, choose the days. Set <strong>Repeat until</strong> and select <strong>Add workout</strong>; matching sessions are created through that date.</li>
+            <li>Leave actual distance and time empty when creating a series. Log results on each occurrence after the run. When editing or deleting a recurring event, choose only that occurrence, this and future occurrences, or the entire series.</li>
+          </ol>
+        </section>
+
+        <section>
+          <h3>4. Add a race with multiple runners</h3>
+          <ol>
+            <li>On <strong>Calendar</strong>, select a date and <strong>+ Race</strong>. Tick every runner attending, then enter the race name, date, and distance in kilometres.</li>
+            <li>Select <strong>Add race</strong>. Select the race on the calendar to edit its details or attendees, or use its <strong>×</strong> button to delete the race for everyone.</li>
+          </ol>
+        </section>
+
+        <section>
+          <h3>5. Import a training plan</h3>
+          <ol>
+            <li>Open <strong>Training Guide</strong> and choose a beginner-friendly or intermediate plan for 10 km, half marathon, marathon, or ultra.</li>
+            <li>Choose a runner and race day far enough away for the entire plan to begin in the future. For an ultra, enter a target from 50 to 100 km.</li>
+            <li>Review the preview, choose whether to add the goal race, and select <strong>Import plan to calendar</strong>. The calendar opens at the first session; edit or delete imported workouts just like other workouts.</li>
+          </ol>
+          <p>Plans are general templates, not individual coaching. Beginner-friendly plans still assume an existing running base.</p>
+        </section>
+
+        <section>
+          <h3>6. Review progress</h3>
+          <p>Open <strong>Dashboard</strong> for all-time team totals and runner breakdowns. The mileage chart compares planned and actual workout kilometres over the last 12 months; use its runner filter to view one person. Race distances are not added to workout mileage.</p>
+        </section>
+
+        <section>
+          <h3>7. Import a Garmin or Strava activity</h3>
+          <ol>
+            <li>Export an individual activity as a GPX file from Garmin Connect or Strava.</li>
+            <li>In <strong>Calendar</strong>, find <strong>Import an activity</strong>, choose a runner and the GPX file, then select <strong>Import activity</strong>.</li>
+            <li>The import creates a new workout with actual distance calculated from the track and, when possible, elapsed time from its timestamps. Edit it to add planned values if needed.</li>
+          </ol>
+          <p>The GPX needs at least two valid track points and a timestamp, and can be at most 10 MB. Importing the same file twice creates two workouts; automatic account sync is not available.</p>
+        </section>
+
+        <section>
+          <h3>Your data and privacy</h3>
+          <p>Profiles, measurements, workouts, and races are stored in this browser on this device. They do not automatically sync, and clearing browser data removes them. Use the same browser and local address to return to your data.</p>
+        </section>
+      </div>
     </section>
 
     <section id="dashboard-view" class="tab-panel dashboard-view" role="tabpanel" aria-labelledby="dashboard-tab" hidden>

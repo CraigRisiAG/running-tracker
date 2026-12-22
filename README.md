@@ -16,6 +16,8 @@ Training can repeat daily, weekly, on selected weekdays, every two weeks, or mon
 
 Data is saved in this browser on this device. Clearing browser data removes it; it does not automatically sync between browsers or devices.
 
+Open the **How to Use** tab in the app for step-by-step instructions for runners, training, races, plans, the dashboard, and GPX imports.
+
 ## Garmin and Strava
 
 Export an individual activity as a GPX file from Garmin Connect or Strava, then use **Import an activity** and select its runner. The app calculates distance from track points and elapsed time from timestamps. Imported activities are new workouts; edit them to add planned values. Importing the same file twice creates two workouts. Automatic account connection and sync are not supported.

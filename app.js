@@ -579,7 +579,7 @@
   }
 
   function selectTab(selectedTab) {
-    ['calendar', 'dashboard', 'runners', 'training-guide'].forEach(name => {
+    ['calendar', 'dashboard', 'runners', 'training-guide', 'how-to'].forEach(name => {
       $(`#${name}-view`).hidden = name !== selectedTab;
     });
     document.querySelectorAll('[data-tab]').forEach(tab => {
@@ -592,6 +592,21 @@
     if (selectedTab === 'runners') renderRunnerTab();
     if (selectedTab === 'training-guide') renderTrainingGuide();
   }
+
+  $('.tab-nav').addEventListener('keydown', event => {
+    const tabs = Array.from(document.querySelectorAll('.tab-nav [role="tab"]'));
+    const index = tabs.indexOf(event.target);
+    if (index === -1) return;
+    let next;
+    if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+    else if (event.key === 'ArrowLeft') next = (index + tabs.length - 1) % tabs.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = tabs.length - 1;
+    else return;
+    event.preventDefault();
+    selectTab(tabs[next].dataset.tab);
+    tabs[next].focus();
+  });
 
   function beginMeasurementEdit(profile, measurement) {
     const form = $('#measurement-form');
