@@ -35,6 +35,11 @@ footer{padding:35px 0;color:#b5c0b6;font-size:9px;letter-spacing:1.2px;font-weig
 .race-best-times{display:grid;gap:8px}
 .race-best-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px 12px;padding:10px 0;border-top:1px solid #edf0ea;color:#617463;font-size:12px}
 .race-best-row strong{color:#344d3c}
+.coaching-panel ul{margin:0;padding-left:20px;color:#566a5d;font-size:12px;line-height:1.6}
+.coaching-panel li+li{margin-top:7px}
+.coaching-note,.workout-goal-pace{color:#718078;font-size:11px;line-height:1.5}
+.coaching-note{margin:16px 0 0}
+.workout-goal-pace{margin:0;padding:10px;border-radius:6px;background:#f2f6ee}
 .mileage-panel{min-width:0}
 .mileage-summary{margin:0 0 10px;color:#40584b;font-size:13px;font-weight:700}
 .mileage-legend{display:flex;gap:16px;margin:0 0 10px;color:#89968b;font-size:10px}

@@ -16,6 +16,10 @@ Training can repeat daily, weekly, on selected weekdays, every two weeks, or mon
 
 Edit a race on the calendar to record optional finish times for each attendee in hours:minutes:seconds. The runner-filtered dashboard shows weighted average training and race pace, race event and finish counts, race distance, and the fastest finish at each exact distance. Only workouts with positive actual distance and time contribute to training pace. A shared race counts once as an event but once per finisher in result totals.
 
+When importing a training plan, optionally enter a goal race finish time in hours:minutes:seconds. The preview and each imported workout's edit form show the equivalent race pace in the selected distance unit; this is a reference, not a pace to use for every session. The reference is saved with each workout when imported and does not change if the calendar race is edited. New plans taper over one week for 10 km, two for a half marathon, three for a marathon, and four for an ultra. The day before the race has no scheduled workout; other unscheduled days offer recovery. Existing imported plans are unchanged.
+
+Select a runner on the Dashboard to see observations from their last seven days of logged training, a comparison with the preceding seven days, and optional cross-training ideas. Tips do not change workouts. These general plans and tips are not personalized coaching or medical advice; stop if you experience pain or concerning symptoms and seek professional advice.
+
 Data is saved in this browser on this device. Clearing browser data removes it; it does not automatically sync between browsers or devices.
 
 Use **Settings** to display and enter distances in kilometres or miles and set metric or imperial defaults for new measurements. Existing distances remain stored in kilometres, and saved measurement units are preserved.

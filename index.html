@@ -56,6 +56,7 @@
             <label>Runner<select name="profileId" class="profile-select" required></select></label>
             <label>Workout name<input name="name" placeholder="e.g. Easy morning run" maxlength="100" required></label>
             <label>Date<input name="date" type="date" required></label>
+            <p id="workout-goal-pace" class="workout-goal-pace" hidden></p>
             <div class="form-row"><label>Planned distance <span data-distance-unit>(km)</span><input name="plannedDistance" type="number" min="0" max="10000" step="any" placeholder="0.0"></label><label>Actual distance <span data-distance-unit>(km)</span><input name="actualDistance" type="number" min="0" max="10000" step="any" placeholder="—"></label></div>
             <div class="form-row"><label>Planned time <span>(min)</span><input name="plannedMinutes" type="number" min="0" max="100000" step="any" placeholder="0"></label><label>Actual time <span>(min)</span><input name="actualMinutes" type="number" min="0" max="100000" step="any" placeholder="—"></label></div>
             <label>Notes <span>(optional)</span><textarea name="notes" rows="2" maxlength="500" placeholder="How did it feel?"></textarea></label>
@@ -141,12 +142,13 @@
           <label>Plan<select id="training-plan-select" name="planId" required></select></label>
           <label>Runner<select id="plan-profile-select" name="profileId" required></select></label>
           <label>Race day<input id="plan-race-date" name="raceDate" type="date" required></label>
+          <label>Goal finish time <span>(optional, hours:minutes:seconds)</span><input id="plan-goal-time" name="goalTime" type="text" maxlength="9" placeholder="e.g. 1:00:00"></label>
           <label id="ultra-distance-field" hidden>Ultra goal distance <span id="ultra-distance-hint"></span><input id="ultra-distance" name="ultraDistance" type="number" min="50" max="100" step="any" value="90"></label>
           <label class="guide-checkbox"><input type="checkbox" name="includeRace" checked> Add the goal race to the calendar</label>
           <div id="training-plan-preview" class="training-plan-preview" aria-live="polite"></div>
           <button id="import-training-plan" type="submit" class="button button-green">Import plan to calendar <span>↗</span></button>
         </form>
-        <p class="guide-note">Plans are general, editable schedules rather than individualized coaching. Beginner-friendly plans assume an existing running base; choose an ultra target appropriate to your experience.</p>
+        <p class="guide-note">Plans and tips are general guidance, not individualized coaching or medical advice. Beginner-friendly plans assume an existing running base; choose an ultra target appropriate to your experience. Stop if you experience pain or concerning symptoms and seek professional advice.</p>
       </section>
     </section>
 
@@ -197,15 +199,17 @@
           <h3>5. Import a training plan</h3>
           <ol>
             <li>Open <strong>Training Guide</strong> and choose a beginner-friendly or intermediate plan for 10 km, half marathon, marathon, or ultra.</li>
-            <li>Choose a runner and race day far enough away for the entire plan to begin in the future. For an ultra, enter a target from 50 to 100 km or the equivalent in miles.</li>
+            <li>Choose a runner and race day far enough away for the entire plan to begin in the future. Optionally enter a goal finish time as hours:minutes:seconds for a race-pace reference. For an ultra, enter a target from 50 to 100 km or the equivalent in miles.</li>
             <li>Review the preview, choose whether to add the goal race, and select <strong>Import plan to calendar</strong>. The calendar opens at the first session; edit or delete imported workouts just like other workouts.</li>
           </ol>
+          <p>Plans taper for one to four weeks depending on race distance, with the day before race day free of planned workouts. Other unscheduled days can be used for recovery. Open an imported workout to see its race-pace reference, not a recommended pace for every run. The reference is saved at import and does not change if the calendar race is edited.</p>
           <p>Plans are general templates, not individual coaching. Beginner-friendly plans still assume an existing running base.</p>
         </section>
 
         <section>
           <h3>6. Review progress</h3>
           <p>Open <strong>Dashboard</strong> for team totals, runner breakdowns, and runner-filtered performance. Training pace uses total actual time divided by total actual distance for workouts with positive values for both. Race pace, distance, and best times use logged finishers with a positive race distance; a shared race counts once as an event but once per finisher in result totals. The mileage chart covers the last 12 months; race distances are not added to workout mileage.</p>
+          <p>Select a runner to see coaching observations from their last seven days of logged training, a comparison with the preceding seven days, and optional cross-training ideas. Tips do not change workouts automatically.</p>
         </section>
 
         <section>
@@ -276,6 +280,12 @@
         <h3 class="race-best-title">Best finish times by distance</h3>
         <p class="section-copy">Fastest recorded finish at each exact distance for the selected runner or team.</p>
         <div id="race-best-times" class="race-best-times"></div>
+      </section>
+      <section class="panel coaching-panel" aria-labelledby="coaching-title">
+        <p class="eyebrow">TRAIN SMART</p><h2 id="coaching-title">Coaching &amp; recovery</h2>
+        <p class="section-copy">Select a runner in the performance filter above for guidance based on logged workouts. Suggestions never change your calendar.</p>
+        <div id="coaching-tips" aria-live="polite"></div>
+        <p class="coaching-note">General information, not medical or personalized coaching advice. Stop if you experience pain or concerning symptoms and seek professional advice.</p>
       </section>
       <section class="panel mileage-panel" aria-labelledby="mileage-title">
         <div class="section-heading">

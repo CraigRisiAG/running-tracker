@@ -196,6 +196,7 @@
       const runner = state.profiles.find(profile => profile.id === result.profileId);
       return `<div class="race-best-row"><strong>${distanceText(result.distance)} · ${Tracker.formatFinishTime(result.seconds)}</strong><span>${escape(runner ? runner.name : 'Unknown runner')} · ${escape(result.raceName)} · ${escape(displayDate(result.date))}</span></div>`;
     }).join('') : '<p class="measurement-empty">No finish times recorded yet. Edit a race in the calendar to add results.</p>';
+    renderCoaching(selectedProfile);
     const mileage = Tracker.monthlyMileage(workouts, monthKeys);
     const maxDistance = Math.max(0, ...mileage.map(month => Math.max(month.planned, month.actual))) || 1;
     const actualTotal = mileage.reduce((sum, month) => sum + month.actual, 0);
@@ -207,6 +208,45 @@
       const actualWidth = Math.min(100, (month.actual / maxDistance) * 100);
       return `<div class="month-bar-row"><span class="month-bar-label">${escape(monthLabel)}</span><div class="month-bar-pair"><div class="bar-track" aria-label="${distanceText(month.planned)} planned"><span class="planned-bar" style="width:${plannedWidth}%"></span></div><div class="bar-track" aria-label="${distanceText(month.actual)} actual"><span class="actual-bar" style="width:${actualWidth}%"></span></div></div><span class="month-bar-values"><strong>${distanceText(month.actual)}</strong><small>Plan ${distanceText(month.planned)}</small></span></div>`;
     }).join('');
+  }
+
+  function renderCoaching(profileId) {
+    const tips = [];
+    if (!profileId) {
+      tips.push('Select a runner above to see observations from their logged workouts.');
+    } else {
+      const { recent, previous, goal } = Tracker.coachingSummary(state.workouts, profileId, dateString(new Date()));
+      if (!recent.workouts) {
+        tips.push('No actual training logged in the last seven days. Log completed workouts to see a recent summary.');
+      } else {
+        tips.push(`Last seven days: ${recent.workouts} logged ${recent.workouts === 1 ? 'workout' : 'workouts'}, ${distanceText(recent.distance)} recorded distance${recent.pace === null ? '' : `, and ${displayPace(recent.pace)} average pace from ${recent.timedWorkouts} with distance and time`}.`);
+        if (recent.timedWorkouts < recent.workouts) {
+          tips.push('Some recent workouts lack a positive distance or time. Add both to include them in pace calculations.');
+        }
+      }
+      if (previous.workouts) {
+        tips.push(`Previous seven days: ${previous.workouts} logged ${previous.workouts === 1 ? 'workout' : 'workouts'} and ${distanceText(previous.distance)} recorded distance.`);
+        if (previous.distance > 0 && recent.distance > previous.distance * 1.2) {
+          tips.push('Recorded distance is more than 20% higher than the preceding week. Consider recovery and avoid adding extra training solely to meet a target.');
+        }
+      }
+      if (goal) {
+        tips.push(`Nearest saved plan goal: ${Tracker.formatFinishTime(goal.seconds)} for ${distanceText(goal.distance)} on ${displayDate(goal.date)} (${displayPace(goal.seconds / 60 / goal.distance)} race pace). Training pace and race pace serve different purposes; this is not a readiness prediction.`);
+      }
+      tips.push('Keep easy runs conversational and allow recovery. During a taper, prioritize rest over adding extra sessions.');
+    }
+    tips.push('Optional cross-training: gentle walking, easy cycling, or swimming on a non-running day instead of adding extra load. Rest instead if tired or during pre-race recovery.');
+    $('#coaching-tips').innerHTML = `<ul>${tips.map(tip => `<li>${escape(tip)}</li>`).join('')}</ul>`;
+  }
+
+  function renderWorkoutGoal() {
+    const workout = editingWorkout && state.workouts.find(item => item.id === editingWorkout.id);
+    const pace = workout && Number.isSafeInteger(workout.goalFinishSeconds) && workout.goalFinishSeconds > 0
+      && Tracker.number(workout.goalRaceDistanceKm) > 0
+      ? workout.goalFinishSeconds / 60 / workout.goalRaceDistanceKm : null;
+    const hint = $('#workout-goal-pace');
+    hint.hidden = pace === null;
+    hint.textContent = pace === null ? '' : `Plan race-pace reference: ${displayPace(pace)} (${Tracker.formatFinishTime(workout.goalFinishSeconds)} goal). Easy and recovery runs should remain comfortable.`;
   }
 
   function syncRaceResultInputs() {
@@ -327,13 +367,15 @@
     }
 
     try {
-      const { workouts } = TrainingPlans.createSchedule(planId, raceDate, profileId, ultraDistance);
+      const goalSeconds = Tracker.parseFinishTime($('#plan-goal-time').value);
+      const { workouts } = TrainingPlans.createSchedule(planId, raceDate, profileId, ultraDistance, goalSeconds);
       if (!workouts.length || workouts[0].date <= today) {
         throw new RangeError('Choose a race date far enough away for the full plan to start in the future.');
       }
       const longRuns = workouts.filter(workout => workout.name.indexOf('Long run') === 0);
       const longestRun = Math.max(0, ...longRuns.map(workout => workout.plannedDistance));
-      preview.innerHTML = `<h3>${escape(label)} · ${distanceLabel}</h3><p>${plan.weeks} weeks · ${plan.runsPerWeek} runs per week · ${workouts.length} planned sessions for ${escape(profile.name)}.</p><p>Schedule: ${escape(displayDate(workouts[0].date))} to ${escape(displayDate(workouts[workouts.length - 1].date))}. Longest planned run: ${distanceText(longestRun)}. Race day: ${escape(displayDate(raceDate))}.</p><p>${escape(description)}</p>`;
+      const goalText = goalSeconds === null ? 'No finish-time goal set.' : `Goal race pace: ${displayPace(goalSeconds / 60 / plan.targetDistance)} for a ${Tracker.formatFinishTime(goalSeconds)} finish. This is a race reference, not a target for every workout.`;
+      preview.innerHTML = `<h3>${escape(label)} · ${distanceLabel}</h3><p>${plan.weeks} weeks · ${plan.runsPerWeek} runs per week · ${workouts.length} planned sessions for ${escape(profile.name)}.</p><p>Schedule: ${escape(displayDate(workouts[0].date))} to ${escape(displayDate(workouts[workouts.length - 1].date))}. Longest planned run: ${distanceText(longestRun)}. Race day: ${escape(displayDate(raceDate))}.</p><p>${plan.taperWeeks}-week taper starts ${escape(displayDate(shiftDate(raceDate, -7 * plan.taperWeeks)))}. No workout is scheduled on ${escape(displayDate(shiftDate(raceDate, -1)))}; other unscheduled days allow recovery.</p><p>${escape(goalText)}</p><p>${escape(description)}</p>`;
       importButton.disabled = false;
     } catch (error) {
       preview.innerHTML = `<h3>${escape(label)} · ${distanceLabel}</h3><p>${escape(error.message)}</p>`;
@@ -378,6 +420,7 @@
     renderRunnerTab();
     renderDashboard();
     renderCalendar();
+    renderWorkoutGoal();
     renderTrainingGuide();
   }
 
@@ -415,7 +458,8 @@
 
     try {
       if (!profile) throw new RangeError('Choose a runner for this plan.');
-      const { plan, workouts } = TrainingPlans.createSchedule(planId, raceDate, profileId, ultraDistance);
+      const goalSeconds = Tracker.parseFinishTime(form.elements.goalTime.value);
+      const { plan, workouts } = TrainingPlans.createSchedule(planId, raceDate, profileId, ultraDistance, goalSeconds);
       if (!workouts.length || workouts[0].date <= today) {
         throw new RangeError('Choose a race date far enough away for the full plan to start in the future.');
       }
@@ -544,6 +588,7 @@
     $('#form-title').textContent = 'Add a workout';
     $('#workout-submit').innerHTML = 'Add workout <span>↗</span>';
     $('#cancel-edit').hidden = true;
+    renderWorkoutGoal();
     syncRecurrenceControls();
   }
 
@@ -665,6 +710,7 @@
     writeDistance(form.elements.plannedDistance, entry.plannedDistance ?? null, distanceUnit());
     writeDistance(form.elements.actualDistance, entry.actualDistance ?? null, distanceUnit());
     editingWorkout = { id: entry.id, scope };
+    renderWorkoutGoal();
     $('#repeat-control').hidden = true;
     $('#form-title').textContent = 'Edit workout';
     $('#workout-submit').innerHTML = 'Save workout <span>↗</span>';

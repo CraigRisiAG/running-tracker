@@ -46,26 +46,34 @@
       level: definition.level,
       weeks: definition.weeks,
       runsPerWeek: definition.runsPerWeek,
+      taperWeeks: { '10k': 1, half: 2, marathon: 3, ultra: 4 }[definition.target],
       description: definition.description,
       peakWeeklyKm: definition.peakWeeklyKm || targetDistance * definition.weeklyFactor,
       peakLongRunKm: definition.peakLongRunKm || Math.min(55, targetDistance * definition.longRunFactor)
     };
   }
 
-  function weekLoad(week, weeks) {
-    if (week === weeks) return 0.25;
-    if (week === weeks - 1) return 0.5;
-    if (week === weeks - 2) return 0.72;
-    const buildWeeks = weeks - 3;
+  function weekLoad(week, plan) {
+    const taperLoads = {
+      1: [0.25],
+      2: [0.6, 0.25],
+      3: [0.72, 0.5, 0.25],
+      4: [0.8, 0.65, 0.5, 0.25]
+    }[plan.taperWeeks];
+    const buildWeeks = plan.weeks - plan.taperWeeks;
+    if (week > buildWeeks) return taperLoads[week - buildWeeks - 1];
     let load = 0.55 + (0.4 * (week - 1)) / Math.max(1, buildWeeks - 1);
-    if (week % 4 === 0) load *= 0.78;
+    if (week % 4 === 0 && week < buildWeeks) load *= 0.78;
     return load;
   }
 
-  function createSchedule(planId, raceDateValue, profileId, ultraDistance = 90) {
+  function createSchedule(planId, raceDateValue, profileId, ultraDistance = 90, goalFinishSeconds = null) {
     const plan = getPlan(planId, ultraDistance);
     const raceDate = parseDate(raceDateValue);
     if (!raceDate || !profileId) throw new RangeError('Choose a valid race date and runner.');
+    if (goalFinishSeconds !== null && (!Number.isSafeInteger(goalFinishSeconds) || goalFinishSeconds <= 0 || goalFinishSeconds > 3599999)) {
+      throw new RangeError('Choose a valid goal finish time.');
+    }
 
     const offsets = {
       3: [0, 2, 5],
@@ -93,7 +101,7 @@
           offset
         }));
 
-      const load = weekLoad(week, plan.weeks);
+      const load = weekLoad(week, plan);
       const weeklyDistance = plan.peakWeeklyKm * load;
       const longRunDistance = finalWeek ? null : Math.min(plan.peakLongRunKm * load, weeklyDistance * 0.5);
       const nonLongRunDistance = finalWeek
@@ -114,7 +122,7 @@
             : session.name === 'Pre-race shakeout'
               ? 'Keep this short and easy; rest if you feel fatigued.'
               : 'Comfortable conversational effort; prioritize recovery.';
-        workouts.push({
+        const workout = {
           profileId,
           date: formatDate(date),
           name: `${session.name} · Week ${week}`,
@@ -125,7 +133,13 @@
           notes,
           trainingPlanId: plan.id,
           trainingPlanWeek: week
-        });
+        };
+        if (goalFinishSeconds !== null) {
+          workout.goalFinishSeconds = goalFinishSeconds;
+          workout.goalRaceDistanceKm = plan.targetDistance;
+          workout.goalRaceDate = raceDateValue;
+        }
+        workouts.push(workout);
       });
     }
 

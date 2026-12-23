@@ -162,6 +162,37 @@
     return distance ? minutes / distance : null;
   }
 
+  function coachingSummary(workouts, profileId, today) {
+    const currentDate = parseDate(today);
+    if (!currentDate || !profileId) throw new RangeError('Choose a runner and valid date.');
+    const runnerWorkouts = workouts.filter(workout => workout.profileId === profileId);
+    const period = (startDays, endDays) => {
+      const entries = runnerWorkouts.filter(workout => {
+        const date = parseDate(workout.date);
+        const daysAgo = date ? (currentDate - date) / dayMilliseconds : NaN;
+        return daysAgo >= startDays && daysAgo <= endDays
+          && (number(workout.actualDistance) > 0 || number(workout.actualMinutes) > 0);
+      });
+      return {
+        workouts: entries.length,
+        distance: entries.reduce((sum, workout) => sum + (number(workout.actualDistance) || 0), 0),
+        timedWorkouts: entries.filter(workout => number(workout.actualDistance) > 0 && number(workout.actualMinutes) > 0).length,
+        pace: averageTrainingPace(entries)
+      };
+    };
+    const goals = runnerWorkouts
+      .filter(workout => parseDate(workout.goalRaceDate) && workout.goalRaceDate >= today
+        && number(workout.goalRaceDistanceKm) > 0
+        && Number.isSafeInteger(workout.goalFinishSeconds) && workout.goalFinishSeconds > 0)
+      .sort((a, b) => a.goalRaceDate.localeCompare(b.goalRaceDate));
+    const goal = goals[0];
+    return {
+      recent: period(0, 6),
+      previous: period(7, 13),
+      goal: goal ? { date: goal.goalRaceDate, distance: goal.goalRaceDistanceKm, seconds: goal.goalFinishSeconds } : null
+    };
+  }
+
   function raceStats(races, profileId, today) {
     const relevant = races.filter(race => !profileId || raceParticipants(race).includes(profileId));
     const best = new Map();
@@ -264,6 +295,7 @@
     parseFinishTime,
     formatFinishTime,
     averageTrainingPace,
+    coachingSummary,
     raceStats,
     saveMeasurement,
     deleteMeasurement,

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { number, distanceFromKm, distanceToKm, recurrenceDates, monthGrid, updateWorkoutScope, deleteWorkoutScope, raceParticipants, removeRaceParticipant, parseFinishTime, formatFinishTime, averageTrainingPace, raceStats, saveMeasurement, deleteMeasurement, totals, monthlyMileage, distanceKm } = require('./tracker');
+const { number, distanceFromKm, distanceToKm, recurrenceDates, monthGrid, updateWorkoutScope, deleteWorkoutScope, raceParticipants, removeRaceParticipant, parseFinishTime, formatFinishTime, averageTrainingPace, raceStats, coachingSummary, saveMeasurement, deleteMeasurement, totals, monthlyMileage, distanceKm } = require('./tracker');
 const { getPlans, createSchedule } = require('./training-plans');
 
 test('empty values remain distinct from zero', () => {
@@ -174,6 +174,41 @@ test('ultra guide accepts 50 to 100 km and rejects distances outside that range'
   assert.ok(workouts.every(workout => workout.date < '2027-12-05'));
   assert.throws(() => createSchedule('ultra-beginner', '2027-12-05', 'runner-b', 49), /50 and 100/);
   assert.throws(() => createSchedule('ultra-beginner', '2027-12-05', 'runner-b', 101), /50 and 100/);
+});
+
+test('race goals are carried into editable sessions and taper length increases with race distance', () => {
+  for (const { id, target } of getPlans()) {
+    const taperWeeks = { '10k': 1, half: 2, marathon: 3, ultra: 4 }[target];
+    const { plan, workouts } = createSchedule(id, '2027-12-05', 'runner-a', 90, 7200);
+    assert.equal(plan.taperWeeks, taperWeeks);
+    assert.ok(workouts.every(workout => workout.goalFinishSeconds === 7200
+      && workout.goalRaceDistanceKm === plan.targetDistance && workout.goalRaceDate === '2027-12-05'));
+    assert.ok(workouts.every(workout => workout.date !== '2027-12-04'));
+    const totalsByWeek = Array.from({ length: taperWeeks + 1 }, (_, index) =>
+      workouts.filter(workout => workout.trainingPlanWeek === plan.weeks - taperWeeks + index)
+        .reduce((sum, workout) => sum + workout.plannedDistance, 0));
+    assert.ok(totalsByWeek.every((total, index) => !index || total < totalsByWeek[index - 1]));
+  }
+  assert.throws(() => createSchedule('10k-beginner', '2027-12-05', 'a', 90, 0), /finish time/);
+});
+
+test('coaching compares only the selected runner’s recorded recent training and nearest future goal', () => {
+  const workouts = [
+    { profileId: 'a', date: '2026-12-23', actualDistance: 5, actualMinutes: 25 },
+    { profileId: 'a', date: '2026-12-17', actualDistance: 10, actualMinutes: 60 },
+    { profileId: 'a', date: '2026-12-16', actualDistance: 4, actualMinutes: null },
+    { profileId: 'b', date: '2026-12-23', actualDistance: 100, actualMinutes: 100 },
+    { profileId: 'a', date: '2026-12-24', actualDistance: 20, actualMinutes: 100 },
+    { profileId: 'a', date: '2027-01-03', goalRaceDate: '2027-01-10', goalRaceDistanceKm: 10, goalFinishSeconds: 3600 },
+    { profileId: 'a', date: '2027-02-03', goalRaceDate: '2027-02-10', goalRaceDistanceKm: 21.1, goalFinishSeconds: 7200 }
+  ];
+  const summary = coachingSummary(workouts, 'a', '2026-12-23');
+  assert.deepEqual(summary.recent, { workouts: 2, distance: 15, timedWorkouts: 2, pace: 85 / 15 });
+  assert.deepEqual(summary.previous, { workouts: 1, distance: 4, timedWorkouts: 0, pace: null });
+  assert.deepEqual(summary.goal, { date: '2027-01-10', distance: 10, seconds: 3600 });
+  assert.equal(coachingSummary(workouts, 'b', '2026-12-23').goal, null);
+  assert.deepEqual(coachingSummary(workouts, 'a', '2027-03-01').recent, { workouts: 0, distance: 0, timedWorkouts: 0, pace: null });
+  assert.equal(coachingSummary(workouts, 'a', '2027-03-01').goal, null);
 });
 
 test('calculates GPX track distance without joining separate segments', () => {
