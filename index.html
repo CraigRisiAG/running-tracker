@@ -30,6 +30,11 @@
       <button id="settings-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="settings-view" data-tab="settings" tabindex="-1">Settings</button>
     </nav>
 
+    <section id="reminders" class="panel reminders-panel" aria-labelledby="reminders-title" hidden>
+      <h2 id="reminders-title">Upcoming reminders</h2>
+      <div id="reminders-list" aria-live="polite"></div>
+    </section>
+
     <section id="calendar-view" class="tab-panel" role="tabpanel" aria-labelledby="calendar-tab">
     <div class="content-grid">
       <div class="main-column">
@@ -56,6 +61,7 @@
             <label>Runner<select name="profileId" class="profile-select" required></select></label>
             <label>Workout name<input name="name" placeholder="e.g. Easy morning run" maxlength="100" required></label>
             <label>Date<input name="date" type="date" required></label>
+            <label>Start time <span>(optional)</span><input name="startTime" type="time"></label>
             <p id="workout-goal-pace" class="workout-goal-pace" hidden></p>
             <div class="form-row"><label>Planned distance <span data-distance-unit>(km)</span><input name="plannedDistance" type="number" min="0" max="10000" step="any" placeholder="0.0"></label><label>Actual distance <span data-distance-unit>(km)</span><input name="actualDistance" type="number" min="0" max="10000" step="any" placeholder="—"></label></div>
             <div class="form-row"><label>Planned time <span>(min)</span><input name="plannedMinutes" type="number" min="0" max="100000" step="any" placeholder="0"></label><label>Actual time <span>(min)</span><input name="actualMinutes" type="number" min="0" max="100000" step="any" placeholder="—"></label></div>
@@ -82,6 +88,7 @@
             <fieldset class="participant-picker"><legend>Runners attending</legend><div id="race-participant-list" class="participant-list"></div></fieldset>
             <label>Race name<input name="name" placeholder="e.g. City half marathon" maxlength="100" required></label>
             <div class="form-row"><label>Date<input name="date" type="date" required></label><label>Distance <span data-distance-unit>(km)</span><input name="distance" type="number" min="0" max="10000" step="any" required></label></div>
+            <label>Start time <span>(optional)</span><input name="startTime" type="time"></label>
             <fieldset class="participant-picker"><legend>Finish times <span>(optional)</span></legend><p class="race-results-help">Enter hours:minutes:seconds for each finisher, for example 1:45:30. Removing an attendee also removes their result.</p><div id="race-result-list" class="race-result-list"></div></fieldset>
             <button class="button button-outline" type="submit" id="race-submit">Add race <span>↗</span></button>
             <button class="button button-plain" type="button" id="cancel-race-edit" hidden>Cancel edit</button>
@@ -225,6 +232,7 @@
         <section>
           <h3>Settings</h3>
           <p>Open <strong>Settings</strong> to choose kilometres or miles and metric or imperial defaults for new measurements. Existing distances are converted for display; measurements keep their recorded units.</p>
+          <p>Optionally enable in-app reminders and choose how many minutes before an event to show them. Add a start time to a workout or race, or leave it blank to use 09:00 local time as the reminder reference. Reminders appear only while the app tab is open. Email reminders and automatic calendar sync are not yet available.</p>
         </section>
 
         <section>
@@ -242,6 +250,9 @@
         <form id="settings-form" class="stack-form">
           <label>Distance units<select name="distanceUnit"><option value="km">Kilometres (km)</option><option value="mi">Miles (mi)</option></select></label>
           <label>Default units for new measurements<select name="measurementSystem"><option value="metric">Metric (cm, kg, EU shoe size)</option><option value="imperial">Imperial (in, lb, US shoe size)</option></select></label>
+          <label class="check-label"><input type="checkbox" name="remindersEnabled"> Show in-app reminders</label>
+          <label>Remind me <span>(minutes before, from 1 to 10080)</span><input type="number" name="reminderMinutes" min="1" max="10080" step="1" value="60" required></label>
+          <p class="settings-note">Reminders are shown only while this app is open. Events without a start time use 09:00 local time. Email reminders and automatic calendar sync are not yet available.</p>
           <p class="settings-note">Existing measurements keep their original units. You can still choose units for each measurement.</p>
           <button type="submit" class="button button-green">Save settings</button>
         </form>

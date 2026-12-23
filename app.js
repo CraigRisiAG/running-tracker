@@ -152,7 +152,7 @@
             .map(profileId => state.profiles.find(item => item.id === profileId)?.name)
             .filter(Boolean)
             .join(', ') || 'Unknown runner';
-          return `<div class="calendar-event race"><button type="button" class="calendar-event-main" data-action="edit-race" data-id="${escape(entry.id)}" aria-label="Edit race ${escape(entry.name)}"><span class="event-label">RACE</span><strong>${escape(entry.name)}</strong><small>${distanceText(entry.distance)} · ${escape(participants)}</small></button><button type="button" class="event-delete" data-action="delete-race" data-id="${escape(entry.id)}" aria-label="Delete race ${escape(entry.name)}" title="Delete race">×</button></div>`;
+          return `<div class="calendar-event race"><button type="button" class="calendar-event-main" data-action="edit-race" data-id="${escape(entry.id)}" aria-label="Edit race ${escape(entry.name)}"><span class="event-label">RACE${entry.startTime ? ` · ${escape(entry.startTime)}` : ''}</span><strong>${escape(entry.name)}</strong><small>${distanceText(entry.distance)} · ${escape(participants)}</small></button><button type="button" class="event-delete" data-action="delete-race" data-id="${escape(entry.id)}" aria-label="Delete race ${escape(entry.name)}" title="Delete race">×</button></div>`;
         }
 
         const hasActual = entry.actualDistance !== null && entry.actualDistance !== undefined
@@ -169,10 +169,38 @@
           entry.actualDistance === null || entry.actualDistance === undefined ? null : distanceText(entry.actualDistance),
           entry.actualMinutes === null || entry.actualMinutes === undefined ? null : `${format(entry.actualMinutes)} min`
         ].filter(Boolean).join(' · ') || '—';
-        return `<div class="calendar-event ${status}"><button type="button" class="calendar-event-main" data-action="edit-workout" data-id="${escape(entry.id)}" aria-label="Edit training ${escape(entry.name)}"><span class="event-label">${statusLabel}</span><strong>${escape(entry.name)}</strong><small>Plan ${plan}</small><small>${escape(profile ? profile.name : 'Unknown runner')} · Actual ${actual}</small></button><button type="button" class="event-delete" data-action="delete-workout" data-id="${escape(entry.id)}" aria-label="Delete training ${escape(entry.name)}" title="Delete training">×</button></div>`;
+        return `<div class="calendar-event ${status}"><button type="button" class="calendar-event-main" data-action="edit-workout" data-id="${escape(entry.id)}" aria-label="Edit training ${escape(entry.name)}"><span class="event-label">${statusLabel}${entry.startTime ? ` · ${escape(entry.startTime)}` : ''}</span><strong>${escape(entry.name)}</strong><small>Plan ${plan}</small><small>${escape(profile ? profile.name : 'Unknown runner')} · Actual ${actual}</small></button><button type="button" class="event-delete" data-action="delete-workout" data-id="${escape(entry.id)}" aria-label="Delete training ${escape(entry.name)}" title="Delete training">×</button></div>`;
       }).join('');
       return `<section class="${classes.join(' ')}" role="gridcell" aria-selected="${date === selectedDate}"><button type="button" class="day-select" data-action="select-date" data-date="${date}" aria-label="Select ${escape(displayDate(date))}" aria-pressed="${date === selectedDate}"><span>${current.getDate()}</span></button><div class="day-events">${eventMarkup}</div></section>`;
     }).join('');
+  }
+
+  function renderReminders() {
+    const panel = $('#reminders');
+    const list = $('#reminders-list');
+    if (!settings().remindersEnabled) {
+      panel.hidden = true;
+      return;
+    }
+    try {
+      const events = [
+        ...state.workouts.map(workout => ({ ...workout, kind: 'Training', participants: [workout.profileId] })),
+        ...state.races.map(race => ({ ...race, kind: 'Race', participants: Tracker.raceParticipants(race) }))
+      ];
+      const due = Tracker.dueReminders(events, new Date(), settings().reminderMinutes);
+      panel.hidden = due.length === 0;
+      const content = `<ul>${due.map(event => {
+        const names = event.participants.map(profileId => state.profiles.find(profile => profile.id === profileId)?.name)
+          .filter(Boolean).join(', ') || 'Unknown runner';
+        const time = event.startTime || '09:00 (all-day reference)';
+        return `<li>${escape(event.kind)}: ${escape(event.name)} · ${escape(names)} · ${escape(displayDate(event.date))}, ${escape(time)}</li>`;
+      }).join('')}</ul>`;
+      if (list.innerHTML !== content) list.innerHTML = content;
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      panel.hidden = false;
+      list.textContent = `Could not display reminders: ${error.message}`;
+    }
   }
 
   function renderDashboard() {
@@ -417,9 +445,12 @@
       <div class="breakdown-row"><span><span class="avatar">${escape(item.profile.name.trim().charAt(0).toUpperCase())}</span> <strong>${escape(item.profile.name)}</strong></span><span>${distanceText(item.planned)}</span><span>${distanceText(item.actual)}</span><span>${item.races}</span></div>`).join('') : '<div class="empty-state compact">Your runners’ progress will show up here.</div>';
     $('#settings-form').elements.distanceUnit.value = settings().distanceUnit;
     $('#settings-form').elements.measurementSystem.value = settings().measurementSystem;
+    $('#settings-form').elements.remindersEnabled.checked = settings().remindersEnabled === true;
+    $('#settings-form').elements.reminderMinutes.value = settings().reminderMinutes ?? 60;
     renderRunnerTab();
     renderDashboard();
     renderCalendar();
+    renderReminders();
     renderWorkoutGoal();
     renderTrainingGuide();
   }
@@ -431,12 +462,14 @@
     const previous = settings().distanceUnit;
     const next = form.elements.distanceUnit.value;
     const measurementSystem = form.elements.measurementSystem.value;
-    if (!['km', 'mi'].includes(next) || !['metric', 'imperial'].includes(measurementSystem)) {
-      notify('Choose valid distance and measurement units.');
+    const reminderMinutes = Number(form.elements.reminderMinutes.value);
+    if (!['km', 'mi'].includes(next) || !['metric', 'imperial'].includes(measurementSystem)
+      || !Number.isInteger(reminderMinutes) || reminderMinutes < 1 || reminderMinutes > 10080) {
+      notify('Choose valid units and a reminder between 1 and 10080 minutes.');
       return;
     }
     configureDistanceUnits(previous, next);
-    state.settings = { distanceUnit: next, measurementSystem };
+    state.settings = { ...settings(), distanceUnit: next, measurementSystem, remindersEnabled: form.elements.remindersEnabled.checked, reminderMinutes };
     if (save()) {
       if (!measurementFormDirty && !editingMeasurementId) applyMeasurementDefaults();
       notify('Settings saved.');
@@ -626,9 +659,17 @@
     const wasEditing = Boolean(editingWorkout);
     const name = form.elements.name.value.trim();
     if (!name || !state.profiles.some(profile => profile.id === form.elements.profileId.value)) return;
+    try {
+      Tracker.eventStart(form.elements.date.value, form.elements.startTime.value);
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      notify(error.message);
+      return;
+    }
     const entry = {
       id: editingWorkout ? editingWorkout.id : id(), profileId: form.elements.profileId.value, name,
       date: form.elements.date.value,
+      startTime: form.elements.startTime.value,
       plannedDistance: readDistance(form.elements.plannedDistance, distanceUnit()),
       actualDistance: readDistance(form.elements.actualDistance, distanceUnit()),
       plannedMinutes: Tracker.number(form.elements.plannedMinutes.value),
@@ -636,7 +677,17 @@
       notes: form.elements.notes.value.trim()
     };
     if (editingWorkout) {
-      state.workouts = Tracker.updateWorkoutScope(state.workouts, editingWorkout.id, entry, editingWorkout.scope);
+      const updated = Tracker.updateWorkoutScope(state.workouts, editingWorkout.id, entry, editingWorkout.scope);
+      try {
+        updated.forEach((workout, index) => {
+          if (workout !== state.workouts[index]) Tracker.eventStart(workout.date, workout.startTime);
+        });
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        notify(error.message);
+        return;
+      }
+      state.workouts = updated;
     } else if (form.elements.repeat.checked) {
       if (entry.actualDistance !== null || entry.actualMinutes !== null) {
         notify('Log actual results on each occurrence after the run. Clear actual values to create this repeat schedule.');
@@ -649,6 +700,7 @@
           notify('No repeat dates match that pattern and date range.');
           return;
         }
+        dates.forEach(date => Tracker.eventStart(date, entry.startTime));
         const seriesId = id();
         state.workouts.push(...dates.map(date => ({ ...entry, id: id(), date, seriesId })));
       } catch (error) {
@@ -677,6 +729,13 @@
       notify('Select at least one runner for the race.');
       return;
     }
+    try {
+      Tracker.eventStart(form.elements.date.value, form.elements.startTime.value);
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      notify(error.message);
+      return;
+    }
     const finishTimes = {};
     for (const input of form.querySelectorAll('[data-finish-profile-id]')) {
       try {
@@ -689,7 +748,7 @@
         return;
       }
     }
-    const entry = { id: editingRace || id(), profileIds, name, date: form.elements.date.value, distance: readDistance(form.elements.distance, distanceUnit()) };
+    const entry = { id: editingRace || id(), profileIds, name, date: form.elements.date.value, startTime: form.elements.startTime.value, distance: readDistance(form.elements.distance, distanceUnit()) };
     if (Object.keys(finishTimes).length) entry.finishTimes = finishTimes;
     if (editingRace) state.races = state.races.map(item => item.id === editingRace ? entry : item);
     else state.races.push(entry);
@@ -1009,4 +1068,5 @@
   configureDistanceUnits('km', distanceUnit());
   applyMeasurementDefaults();
   render();
+  setInterval(renderReminders, 30000);
 })();

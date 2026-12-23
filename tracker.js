@@ -31,6 +31,31 @@
     return date.toISOString().slice(0, 10);
   }
 
+  function eventStart(dateValue, timeValue) {
+    if (!parseDate(dateValue)) throw new RangeError('An event has an invalid date.');
+    const time = timeValue || '09:00';
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new RangeError('An event has an invalid start time.');
+    const [year, month, day] = dateValue.split('-').map(Number);
+    const [hour, minute] = time.split(':').map(Number);
+    const start = new Date(year, month - 1, day, hour, minute);
+    if (start.getFullYear() !== year || start.getMonth() !== month - 1 || start.getDate() !== day
+      || start.getHours() !== hour || start.getMinutes() !== minute) {
+      throw new RangeError('The event start time does not exist in your local time zone.');
+    }
+    return start;
+  }
+
+  function dueReminders(events, now, advanceMinutes) {
+    if (!(now instanceof Date) || !Number.isFinite(now.getTime())
+      || !Number.isInteger(advanceMinutes) || advanceMinutes < 1 || advanceMinutes > 10080) {
+      throw new RangeError('Choose a reminder between 1 and 10080 minutes before the event.');
+    }
+    return events.map(event => ({ event, start: eventStart(event.date, event.startTime) }))
+      .filter(({ start }) => start >= now && start - now <= advanceMinutes * 60000)
+      .sort((a, b) => a.start - b.start)
+      .map(({ event }) => event);
+  }
+
   function recurrenceDates(startValue, endValue, frequency, weekdays = []) {
     const start = parseDate(startValue);
     const end = parseDate(endValue);
@@ -286,6 +311,8 @@
     number,
     distanceFromKm,
     distanceToKm,
+    eventStart,
+    dueReminders,
     recurrenceDates,
     monthGrid,
     updateWorkoutScope,

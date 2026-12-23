@@ -24,6 +24,8 @@ Data is saved in this browser on this device. Clearing browser data removes it; 
 
 Use **Settings** to display and enter distances in kilometres or miles and set metric or imperial defaults for new measurements. Existing distances remain stored in kilometres, and saved measurement units are preserved.
 
+Workouts and races can have an optional local start time. Enable in-app reminders in **Settings** and choose how many minutes ahead to show them. Reminders appear while the app tab is open; events without a start time use 09:00 local time as their reminder reference. Email reminders and automatic calendar synchronization are not yet available.
+
 Open the **How to Use** tab in the app for step-by-step instructions for runners, training, races, plans, the dashboard, and GPX imports.
 
 ## Garmin and Strava

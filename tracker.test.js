@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { number, distanceFromKm, distanceToKm, recurrenceDates, monthGrid, updateWorkoutScope, deleteWorkoutScope, raceParticipants, removeRaceParticipant, parseFinishTime, formatFinishTime, averageTrainingPace, raceStats, coachingSummary, saveMeasurement, deleteMeasurement, totals, monthlyMileage, distanceKm } = require('./tracker');
+const { number, distanceFromKm, distanceToKm, recurrenceDates, monthGrid, updateWorkoutScope, deleteWorkoutScope, raceParticipants, removeRaceParticipant, parseFinishTime, formatFinishTime, averageTrainingPace, raceStats, coachingSummary, dueReminders, saveMeasurement, deleteMeasurement, totals, monthlyMileage, distanceKm } = require('./tracker');
 const { getPlans, createSchedule } = require('./training-plans');
 
 test('empty values remain distinct from zero', () => {
@@ -8,6 +8,17 @@ test('empty values remain distinct from zero', () => {
   assert.equal(number('0'), 0);
   assert.equal(number('-1'), null);
   assert.equal(number('not a number'), null);
+});
+
+test('finds reminders within the configured lead time using local start times and a 09:00 all-day reference', () => {
+  const events = [
+    { id: 'timed', date: '2027-01-02', startTime: '10:00' },
+    { id: 'all-day', date: '2027-01-02' },
+    { id: 'later', date: '2027-01-03', startTime: '10:00' }
+  ];
+  assert.deepEqual(dueReminders(events, new Date(2027, 0, 2, 8, 30), 60).map(event => event.id), ['all-day']);
+  assert.deepEqual(dueReminders(events, new Date(2027, 0, 2, 9, 30), 60).map(event => event.id), ['timed']);
+  assert.deepEqual(dueReminders(events, new Date(2027, 0, 2, 7, 59), 60), []);
 });
 
 test('converts displayed miles to and from stored kilometres without losing empty values', () => {
