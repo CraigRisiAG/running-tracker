@@ -296,7 +296,7 @@
     $('#profiles').innerHTML = state.profiles.length ? state.profiles.map(profile => `
       <div class="profile-item${profile.id === selectedProfileId ? ' selected' : ''}">
         <span class="avatar">${escape(profile.name.trim().charAt(0).toUpperCase())}</span>
-        <div class="profile-info"><strong>${escape(profile.name)}</strong><small>${escape(profile.gender || 'Gender not set')}</small></div>
+        <div class="profile-info"><strong>${escape(profile.name)}</strong><small>${escape(profile.gender || 'Gender not set')}</small>${profile.email ? `<a href="mailto:${encodeURIComponent(profile.email)}">${escape(profile.email)}</a>` : ''}</div>
         <div class="profile-actions">
           <button type="button" data-action="select-runner" data-id="${escape(profile.id)}">Measurements</button>
           <button type="button" data-action="edit-profile" data-id="${escape(profile.id)}">Edit</button>
@@ -529,13 +529,14 @@
       return;
     }
     const gender = form.elements.gender.value.trim();
+    const email = form.elements.email.value.trim();
     if (editingProfileId) {
       state.profiles = state.profiles.map(profile => profile.id === editingProfileId
-        ? { ...profile, name, gender }
+        ? { ...profile, name, gender, email }
         : profile);
     } else {
       const profileId = id();
-      state.profiles.push({ id: profileId, name, gender, measurements: [] });
+      state.profiles.push({ id: profileId, name, gender, email, measurements: [] });
       selectedProfileId = profileId;
     }
     if (save()) {
@@ -919,6 +920,7 @@
       editingProfileId = profile.id;
       $('#profile-form').elements.name.value = profile.name;
       $('#profile-form').elements.gender.value = profile.gender || '';
+      $('#profile-form').elements.email.value = profile.email || '';
       $('#profile-form-title').textContent = 'Edit runner';
       $('#profile-submit').textContent = 'Save runner';
       $('#cancel-profile-edit').hidden = false;

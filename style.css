@@ -65,6 +65,7 @@ footer{padding:35px 0;color:#b5c0b6;font-size:9px;letter-spacing:1.2px;font-weig
 .profile-info{display:grid;min-width:0;flex:1;gap:3px}
 .profile-info strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .profile-info small{color:#89968b;font-size:10px}
+.profile-info a{overflow-wrap:anywhere;color:#426f46;font-size:10px}
 .profile-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px}
 .profile-actions button{padding:5px;border:0;border-radius:4px;background:transparent;color:#708274;font-size:10px}
 .profile-actions button:hover{background:#e8f1e2;color:#294533}

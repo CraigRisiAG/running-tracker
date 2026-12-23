@@ -118,6 +118,7 @@
             <h3 id="profile-form-title">Add a runner</h3>
             <label>Name<input id="profile-name" name="name" placeholder="Runner name" maxlength="60" required></label>
             <label>Gender <span>(optional)</span><input name="gender" maxlength="60" placeholder="Self-describe or leave blank"></label>
+            <label>Email <span>(optional)</span><input name="email" type="email" maxlength="254" autocomplete="email" placeholder="runner@example.com"></label>
             <button type="submit" class="button button-dark" id="profile-submit">Add runner</button>
             <button type="button" class="button button-plain" id="cancel-profile-edit" hidden>Cancel edit</button>
           </form>
@@ -168,7 +169,7 @@
         <section>
           <h3>1. Add runners and measurements</h3>
           <ol>
-            <li>Open <strong>Runners</strong>, enter a name and optional gender, and select <strong>Add runner</strong>. Repeat for each person.</li>
+            <li>Open <strong>Runners</strong>, enter a name and optional gender and email address, and select <strong>Add runner</strong>. Repeat for each person. Email addresses are stored locally; email reminders are not yet available.</li>
             <li>Select <strong>Measurements</strong> beside a runner. Choose a date, enter at least one measurement, select units where available, and select <strong>Save measurement</strong>.</li>
             <li>Use <strong>Edit</strong> or <strong>Delete</strong> beside a runner or dated measurement to change it. Deleting a runner removes their workouts and measurements; shared races remain for other participants.</li>
           </ol>
