@@ -112,7 +112,7 @@
       <div class="runner-page-grid">
         <section class="panel" aria-labelledby="runner-management-title">
           <p class="eyebrow">YOUR PEOPLE</p><h2 id="runner-management-title">Runners <span id="runner-count" class="count">0</span></h2>
-          <p class="section-copy">Create profiles and choose a runner to review their measurements.</p>
+          <p class="section-copy">Create profiles and choose a runner to review their measurements and scheduled training.</p>
           <div id="profiles" class="profile-list"></div>
           <form id="profile-form" class="stack-form runner-form">
             <h3 id="profile-form-title">Add a runner</h3>
@@ -139,6 +139,11 @@
           <div id="measurement-history" class="measurement-history"></div>
         </section>
       </div>
+      <section class="panel scheduled-training-panel" id="scheduled-training-panel" aria-labelledby="scheduled-training-title" hidden>
+        <p class="eyebrow">YOUR SCHEDULE</p><h2 id="scheduled-training-title">Scheduled training</h2>
+        <p class="section-copy">Remove today's and future unlogged sessions from a plan or recurring schedule. Past sessions, logged sessions and races are kept.</p>
+        <div id="scheduled-training-list"></div>
+      </section>
     </section>
 
     <section id="training-guide-view" class="tab-panel training-guide-view" role="tabpanel" aria-labelledby="training-guide-tab" hidden>
@@ -170,7 +175,7 @@
           <h3>1. Add runners and measurements</h3>
           <ol>
             <li>Open <strong>Runners</strong>, enter a name and optional gender and email address, and select <strong>Add runner</strong>. Repeat for each person. Email addresses are stored locally; email reminders are not yet available.</li>
-            <li>Select <strong>Measurements</strong> beside a runner. Choose a date, enter at least one measurement, select units where available, and select <strong>Save measurement</strong>.</li>
+            <li>Select <strong>Measurements &amp; training</strong> beside a runner. Choose a date, enter at least one measurement, select units where available, and select <strong>Save measurement</strong>.</li>
             <li>Use <strong>Edit</strong> or <strong>Delete</strong> beside a runner or dated measurement to change it. Deleting a runner removes their workouts and measurements; shared races remain for other participants.</li>
           </ol>
         </section>
@@ -192,6 +197,7 @@
             <li>When adding a workout, select <strong>Repeat this training</strong>. Choose daily, weekly, selected weekdays, every two weeks, or monthly.</li>
             <li>For selected weekdays, choose the days. Set <strong>Repeat until</strong> and select <strong>Add workout</strong>; matching sessions are created through that date.</li>
             <li>Leave actual distance and time empty when creating a series. Log results on each occurrence after the run. When editing or deleting a recurring event, choose only that occurrence, this and future occurrences, or the entire series.</li>
+            <li>To remove only today's and future unlogged sessions in a series, choose the runner on <strong>Runners</strong> and select <strong>Remove upcoming</strong> under Scheduled training. Individually edited occurrences of older series may no longer be linked.</li>
           </ol>
         </section>
 
@@ -209,6 +215,7 @@
             <li>Open <strong>Training Guide</strong> and choose a beginner-friendly or intermediate plan for 10 km, half marathon, marathon, or ultra.</li>
             <li>Choose a runner and race day far enough away for the entire plan to begin in the future. Optionally enter a goal finish time as hours:minutes:seconds for a race-pace reference. For an ultra, enter a target from 50 to 100 km or the equivalent in miles.</li>
             <li>Review the preview, choose whether to add the goal race, and select <strong>Import plan to calendar</strong>. The calendar opens at the first session; edit or delete imported workouts just like other workouts.</li>
+            <li>To remove a plan from a runner's future schedule, select the runner on <strong>Runners</strong> and choose <strong>Remove upcoming</strong>. Past and logged sessions and goal races remain. Older imports of the same plan for that runner are grouped together.</li>
           </ol>
           <p>Plans taper for one to four weeks depending on race distance, with the day before race day free of planned workouts. Other unscheduled days can be used for recovery. Open an imported workout to see its race-pace reference, not a recommended pace for every run. The reference is saved at import and does not change if the calendar race is edited.</p>
           <p>Plans are general templates, not individual coaching. Beginner-friendly plans still assume an existing running base.</p>

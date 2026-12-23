@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { number, distanceFromKm, distanceToKm, recurrenceDates, monthGrid, updateWorkoutScope, deleteWorkoutScope, raceParticipants, removeRaceParticipant, parseFinishTime, formatFinishTime, averageTrainingPace, raceStats, coachingSummary, dueReminders, saveMeasurement, deleteMeasurement, totals, monthlyMileage, distanceKm } = require('./tracker');
+const { number, distanceFromKm, distanceToKm, recurrenceDates, monthGrid, updateWorkoutScope, deleteWorkoutScope, scheduledTrainingGroups, raceParticipants, removeRaceParticipant, parseFinishTime, formatFinishTime, averageTrainingPace, raceStats, coachingSummary, dueReminders, saveMeasurement, deleteMeasurement, totals, monthlyMileage, distanceKm } = require('./tracker');
 const { getPlans, createSchedule } = require('./training-plans');
 
 test('empty values remain distinct from zero', () => {
@@ -278,4 +278,29 @@ test('series edits and deletes apply only to the selected occurrence scope', () 
     '2024-01-02', '2024-01-09', '2024-01-16'
   ]);
   assert.deepEqual(deleteWorkoutScope(workouts, 'b', 'series').map(item => item.id), ['other']);
+});
+
+test('scheduled training groups isolate imports and runners and exclude past or logged workouts', () => {
+  const plan = { profileId: 'a', trainingPlanId: '10k-beginner', actualDistance: null, actualMinutes: null };
+  const workouts = [
+    { ...plan, id: 'past', date: '2027-01-01', trainingPlanImportId: 'first' },
+    { ...plan, id: 'today', date: '2027-01-02', trainingPlanImportId: 'first' },
+    { ...plan, id: 'logged-zero', date: '2027-01-03', actualDistance: 0, trainingPlanImportId: 'first' },
+    { ...plan, id: 'logged-time', date: '2027-01-03', actualMinutes: 30, trainingPlanImportId: 'first' },
+    { ...plan, id: 'second', date: '2027-01-04', trainingPlanImportId: 'second' },
+    { ...plan, id: 'other-runner', profileId: 'b', date: '2027-01-05', trainingPlanImportId: 'first' },
+    { ...plan, id: 'legacy-one', date: '2027-01-06' },
+    { ...plan, id: 'legacy-two', date: '2027-02-06' },
+    { id: 'series', profileId: 'a', date: '2027-01-07', seriesId: 'weekly' },
+    { id: 'detached', profileId: 'a', date: '2027-01-08', scheduleGroupId: 'weekly' },
+    { id: 'standalone', profileId: 'a', date: '2027-01-09' }
+  ];
+  assert.deepEqual(scheduledTrainingGroups(workouts, 'a', '2027-01-02').map(group => ({
+    kind: group.kind, id: group.id, workouts: group.workouts.map(workout => workout.id)
+  })), [
+    { kind: 'plan', id: 'first', workouts: ['today'] },
+    { kind: 'plan', id: 'second', workouts: ['second'] },
+    { kind: 'legacy-plan', id: '10k-beginner', workouts: ['legacy-one', 'legacy-two'] },
+    { kind: 'series', id: 'weekly', workouts: ['series', 'detached'] }
+  ]);
 });

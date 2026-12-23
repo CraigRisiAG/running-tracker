@@ -298,13 +298,14 @@
         <span class="avatar">${escape(profile.name.trim().charAt(0).toUpperCase())}</span>
         <div class="profile-info"><strong>${escape(profile.name)}</strong><small>${escape(profile.gender || 'Gender not set')}</small>${profile.email ? `<a href="mailto:${encodeURIComponent(profile.email)}">${escape(profile.email)}</a>` : ''}</div>
         <div class="profile-actions">
-          <button type="button" data-action="select-runner" data-id="${escape(profile.id)}">Measurements</button>
+          <button type="button" data-action="select-runner" data-id="${escape(profile.id)}">Measurements &amp; training</button>
           <button type="button" data-action="edit-profile" data-id="${escape(profile.id)}">Edit</button>
           <button type="button" data-action="delete-profile" data-id="${escape(profile.id)}" aria-label="Delete ${escape(profile.name)}">Delete</button>
         </div>
       </div>`).join('') : '<p class="empty-small">Add a runner to get started.</p>';
 
     const profile = state.profiles.find(item => item.id === selectedProfileId);
+    renderScheduledTraining(profile);
     $('#measurement-panel').hidden = !profile;
     $('#measurement-form').hidden = !profile;
     if (!profile) {
@@ -330,6 +331,22 @@
       if (measurement.shoeSize) values.push(`Shoe size ${format(measurement.shoeSize.value)} ${measurement.shoeSize.unit}`);
       return `<article class="measurement-record"><div class="measurement-record-header"><strong>${escape(displayDate(measurement.date))}</strong><div class="measurement-record-actions"><button type="button" data-action="edit-measurement" data-id="${escape(measurement.id)}">Edit</button><button type="button" data-action="delete-measurement" data-id="${escape(measurement.id)}">Delete</button></div></div><div class="measurement-values">${values.map(value => `<span class="measurement-value">${escape(value)}</span>`).join('') || '<span class="measurement-value">No dimensions recorded</span>'}</div></article>`;
     }).join('') : '<p class="measurement-empty">No measurements recorded yet.</p>';
+  }
+
+  function renderScheduledTraining(profile) {
+    $('#scheduled-training-panel').hidden = !profile;
+    if (!profile) return;
+    $('#scheduled-training-title').textContent = `${profile.name} · Scheduled training`;
+    const groups = Tracker.scheduledTrainingGroups(state.workouts, profile.id, dateString(new Date()));
+    $('#scheduled-training-list').innerHTML = groups.length ? groups.map(group => {
+      const first = group.workouts[0];
+      const last = group.workouts[group.workouts.length - 1];
+      const plan = TrainingPlans.getPlans().find(item => item.id === first.trainingPlanId);
+      const label = group.kind === 'series' ? `Recurring: ${first.name}` : `Plan: ${plan ? planText(plan.label) : first.trainingPlanId}`;
+      const range = first.date === last.date ? displayDate(first.date) : `${displayDate(first.date)} – ${displayDate(last.date)}`;
+      const legacy = group.kind === 'legacy-plan' ? '<small>Older imports of this plan are grouped together.</small>' : '';
+      return `<article class="scheduled-training-record"><div><strong>${escape(label)}</strong><small>${group.workouts.length} unlogged ${group.workouts.length === 1 ? 'session' : 'sessions'} · ${escape(range)}</small>${first.trainingPlanRaceDate ? `<small>Race day: ${escape(displayDate(first.trainingPlanRaceDate))}</small>` : ''}${legacy}</div><button type="button" class="button button-plain" data-action="remove-scheduled-training" data-kind="${escape(group.kind)}" data-id="${escape(group.id)}" aria-label="Remove upcoming sessions for ${escape(label)}">Remove upcoming</button></article>`;
+    }).join('') : '<p class="measurement-empty">No upcoming unlogged plan or recurring sessions.</p>';
   }
 
   function shiftDate(value, days) {
@@ -497,7 +514,8 @@
         throw new RangeError('Choose a race date far enough away for the full plan to start in the future.');
       }
 
-      state.workouts.push(...workouts.map(workout => ({ ...workout, id: id() })));
+      const trainingPlanImportId = id();
+      state.workouts.push(...workouts.map(workout => ({ ...workout, id: id(), trainingPlanImportId, trainingPlanRaceDate: raceDate })));
       if (form.elements.includeRace.checked) {
         state.races.push({
           id: id(),
@@ -703,7 +721,7 @@
         }
         dates.forEach(date => Tracker.eventStart(date, entry.startTime));
         const seriesId = id();
-        state.workouts.push(...dates.map(date => ({ ...entry, id: id(), date, seriesId })));
+        state.workouts.push(...dates.map(date => ({ ...entry, id: id(), date, seriesId, scheduleGroupId: seriesId })));
       } catch (error) {
         notify(error.message || 'Could not create this repeat schedule.');
         return;
@@ -912,6 +930,27 @@
       }
       selectedProfileId = entryId;
       renderRunnerTab();
+      return;
+    }
+    if (action === 'remove-scheduled-training') {
+      const profile = state.profiles.find(item => item.id === selectedProfileId);
+      if (!profile) return;
+      const group = Tracker.scheduledTrainingGroups(state.workouts, profile.id, dateString(new Date()))
+        .find(item => item.kind === button.dataset.kind && item.id === entryId);
+      if (!group) {
+        notify('This schedule no longer has upcoming unlogged sessions.');
+        renderRunnerTab();
+        return;
+      }
+      const warning = group.kind === 'legacy-plan'
+        ? ' Older imports of this plan for this runner cannot be distinguished and will be removed together.' : '';
+      if (!confirm(`Remove ${group.workouts.length} unlogged sessions from today onward for ${profile.name}? Past and logged sessions and races will be kept.${warning}`)) return;
+      const removedIds = new Set(group.workouts.map(workout => workout.id));
+      state.workouts = state.workouts.filter(workout => !removedIds.has(workout.id));
+      if (save()) {
+        if (editingWorkout && removedIds.has(editingWorkout.id)) resetWorkout();
+        notify(`Removed ${group.workouts.length} upcoming training sessions for ${profile.name}.`);
+      }
       return;
     }
     if (action === 'edit-profile') {

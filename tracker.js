@@ -140,6 +140,32 @@
     });
   }
 
+  function scheduledTrainingGroups(workouts, profileId, fromDate) {
+    const groups = new Map();
+    for (const workout of workouts) {
+      if (workout.profileId !== profileId || workout.date < fromDate
+        || workout.actualDistance != null || workout.actualMinutes != null) continue;
+      let kind;
+      let groupId;
+      if (workout.trainingPlanId) {
+        kind = workout.trainingPlanImportId ? 'plan' : 'legacy-plan';
+        groupId = workout.trainingPlanImportId || workout.trainingPlanId;
+      } else if (workout.scheduleGroupId || workout.seriesId) {
+        kind = 'series';
+        groupId = workout.scheduleGroupId || workout.seriesId;
+      } else {
+        continue;
+      }
+      const key = JSON.stringify([kind, groupId]);
+      if (!groups.has(key)) groups.set(key, { kind, id: groupId, workouts: [] });
+      groups.get(key).workouts.push(workout);
+    }
+    return Array.from(groups.values(), group => ({
+      ...group,
+      workouts: group.workouts.sort((a, b) => a.date.localeCompare(b.date))
+    })).sort((a, b) => a.workouts[0].date.localeCompare(b.workouts[0].date));
+  }
+
   function raceParticipants(race) {
     if (Array.isArray(race.profileIds)) return race.profileIds;
     return race.profileId ? [race.profileId] : [];
@@ -317,6 +343,7 @@
     monthGrid,
     updateWorkoutScope,
     deleteWorkoutScope,
+    scheduledTrainingGroups,
     raceParticipants,
     removeRaceParticipant,
     parseFinishTime,
