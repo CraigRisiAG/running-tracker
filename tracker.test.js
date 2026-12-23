@@ -303,4 +303,8 @@ test('scheduled training groups isolate imports and runners and exclude past or 
     { kind: 'legacy-plan', id: '10k-beginner', workouts: ['legacy-one', 'legacy-two'] },
     { kind: 'series', id: 'weekly', workouts: ['series', 'detached'] }
   ]);
+  const allFirst = scheduledTrainingGroups(workouts, 'a').find(group => group.id === 'first');
+  assert.deepEqual(allFirst.workouts.map(workout => workout.id), ['past', 'today', 'logged-zero', 'logged-time']);
+  const allOtherRunner = scheduledTrainingGroups(workouts, 'b').find(group => group.id === 'first');
+  assert.deepEqual(allOtherRunner.workouts.map(workout => workout.id), ['other-runner']);
 });

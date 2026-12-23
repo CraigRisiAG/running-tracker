@@ -143,8 +143,9 @@
   function scheduledTrainingGroups(workouts, profileId, fromDate) {
     const groups = new Map();
     for (const workout of workouts) {
-      if (workout.profileId !== profileId || workout.date < fromDate
-        || workout.actualDistance != null || workout.actualMinutes != null) continue;
+      if (workout.profileId !== profileId) continue;
+      if (fromDate !== undefined && (workout.date < fromDate
+        || workout.actualDistance != null || workout.actualMinutes != null)) continue;
       let kind;
       let groupId;
       if (workout.trainingPlanId) {

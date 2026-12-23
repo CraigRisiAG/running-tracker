@@ -349,6 +349,36 @@
     }).join('') : '<p class="measurement-empty">No upcoming unlogged plan or recurring sessions.</p>';
   }
 
+  function renderAssignedPlans() {
+    const now = dateString(new Date());
+    const plans = TrainingPlans.getPlans();
+    const groups = state.profiles.flatMap(profile => {
+      const upcoming = Tracker.scheduledTrainingGroups(state.workouts, profile.id, now);
+      return Tracker.scheduledTrainingGroups(state.workouts, profile.id)
+        .filter(group => group.kind !== 'series')
+        .map(group => ({ profile, group, upcoming: upcoming.find(item => item.kind === group.kind && item.id === group.id) }));
+    });
+    $('#assigned-plans-list').innerHTML = groups.length ? groups.map(({ profile, group, upcoming }) => {
+      const first = group.workouts[0];
+      const last = group.workouts[group.workouts.length - 1];
+      const plan = plans.find(item => item.id === first.trainingPlanId);
+      const label = plan ? planText(plan.label) : first.trainingPlanId;
+      const range = first.date === last.date ? displayDate(first.date) : `${displayDate(first.date)} – ${displayDate(last.date)}`;
+      const legacy = group.kind === 'legacy-plan' ? '<small>Older imports of this plan for this runner are grouped together.</small>' : '';
+      const attrs = `data-profile-id="${escape(profile.id)}" data-kind="${escape(group.kind)}" data-id="${escape(group.id)}"`;
+      return `<article class="scheduled-training-record"><div><strong>${escape(profile.name)} · ${escape(label)}</strong><small>${group.workouts.length} ${group.workouts.length === 1 ? 'session' : 'sessions'} · ${escape(range)}</small>${first.trainingPlanRaceDate ? `<small>Race day: ${escape(displayDate(first.trainingPlanRaceDate))}</small>` : ''}${legacy}</div><div class="assigned-plan-actions">${upcoming ? `<button type="button" class="button button-plain" data-action="remove-plan-training" data-scope="upcoming" ${attrs} aria-label="Remove upcoming sessions for ${escape(profile.name)} · ${escape(label)} · ${escape(range)}">Remove upcoming (${upcoming.workouts.length})</button>` : ''}<button type="button" class="button button-plain" data-action="remove-plan-training" data-scope="all" ${attrs} aria-label="Delete all sessions for ${escape(profile.name)} · ${escape(label)} · ${escape(range)}">Delete all sessions</button></div></article>`;
+    }).join('') : '<p class="measurement-empty">No training plans have been imported.</p>';
+  }
+
+  function removeWorkoutGroup(group, message) {
+    const removedIds = new Set(group.workouts.map(workout => workout.id));
+    state.workouts = state.workouts.filter(workout => !removedIds.has(workout.id));
+    if (save()) {
+      if (editingWorkout && removedIds.has(editingWorkout.id)) resetWorkout();
+      notify(message);
+    }
+  }
+
   function shiftDate(value, days) {
     const date = new Date(`${value}T00:00:00Z`);
     date.setUTCDate(date.getUTCDate() + days);
@@ -470,6 +500,7 @@
     renderReminders();
     renderWorkoutGoal();
     renderTrainingGuide();
+    renderAssignedPlans();
   }
 
   $('#dashboard-profile-filter').addEventListener('change', renderDashboard);
@@ -862,7 +893,10 @@
     });
     if (selectedTab === 'dashboard') renderDashboard();
     if (selectedTab === 'runners') renderRunnerTab();
-    if (selectedTab === 'training-guide') renderTrainingGuide();
+    if (selectedTab === 'training-guide') {
+      renderTrainingGuide();
+      renderAssignedPlans();
+    }
   }
 
   $('.tab-nav').addEventListener('keydown', event => {
@@ -945,12 +979,32 @@
       const warning = group.kind === 'legacy-plan'
         ? ' Older imports of this plan for this runner cannot be distinguished and will be removed together.' : '';
       if (!confirm(`Remove ${group.workouts.length} unlogged sessions from today onward for ${profile.name}? Past and logged sessions and races will be kept.${warning}`)) return;
-      const removedIds = new Set(group.workouts.map(workout => workout.id));
-      state.workouts = state.workouts.filter(workout => !removedIds.has(workout.id));
-      if (save()) {
-        if (editingWorkout && removedIds.has(editingWorkout.id)) resetWorkout();
-        notify(`Removed ${group.workouts.length} upcoming training sessions for ${profile.name}.`);
+      removeWorkoutGroup(group, `Removed ${group.workouts.length} upcoming training sessions for ${profile.name}.`);
+      return;
+    }
+    if (action === 'remove-plan-training') {
+      const profile = state.profiles.find(item => item.id === button.dataset.profileId);
+      if (!profile || !['plan', 'legacy-plan'].includes(button.dataset.kind)
+        || !['upcoming', 'all'].includes(button.dataset.scope)) return;
+      const upcoming = button.dataset.scope === 'upcoming';
+      const groups = Tracker.scheduledTrainingGroups(state.workouts, profile.id, upcoming ? dateString(new Date()) : undefined);
+      const group = groups.find(item => item.kind === button.dataset.kind && item.id === entryId);
+      if (!group) {
+        notify('This plan no longer has sessions in the selected scope.');
+        renderAssignedPlans();
+        return;
       }
+      const warning = group.kind === 'legacy-plan'
+        ? ' Older imports of this plan for this runner cannot be distinguished and will be removed together.' : '';
+      const plan = TrainingPlans.getPlans().find(item => item.id === group.workouts[0].trainingPlanId);
+      const label = plan ? planText(plan.label) : group.workouts[0].trainingPlanId;
+      const scope = upcoming
+        ? 'unlogged sessions from today onward'
+        : 'sessions, including past and logged training';
+      const consequence = upcoming ? 'Past and logged sessions and races will be kept.'
+        : 'This will remove recorded training history. Races will be kept.';
+      if (!confirm(`Delete ${group.workouts.length} ${scope} for ${profile.name}'s ${label} plan? ${consequence}${warning}`)) return;
+      removeWorkoutGroup(group, `Deleted ${group.workouts.length} ${upcoming ? 'upcoming ' : ''}plan sessions for ${profile.name}.`);
       return;
     }
     if (action === 'edit-profile') {

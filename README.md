@@ -16,6 +16,8 @@ Training can repeat daily, weekly, on selected weekdays, every two weeks, or mon
 
 On **Runners**, select **Measurements & training** for a runner and use **Remove upcoming** under Scheduled training to remove today's and future unlogged sessions from a plan or recurring schedule. Past sessions, sessions with actual distance or time (including zero), and races remain. Each new plan import is listed separately; older imports of the same plan for the same runner are grouped together because they lack unique import identifiers. Individually edited occurrences of older recurring schedules may no longer be linked to their original series.
 
+**Training Guide → Assigned training plans** lists imported plans by runner. Choose **Remove upcoming** to preserve past and logged sessions, or **Delete all sessions** to remove all of that runner's sessions in the plan, including recorded history. Both options keep races; older imports of the same plan for a runner are grouped and removed together.
+
 An optional email address can be saved on each runner profile and opened using its email link. Addresses are stored locally and do not yet enable email reminders.
 
 Edit a race on the calendar to record optional finish times for each attendee in hours:minutes:seconds. The runner-filtered dashboard shows weighted average training and race pace, race event and finish counts, race distance, and the fastest finish at each exact distance. Only workouts with positive actual distance and time contribute to training pace. A shared race counts once as an event but once per finisher in result totals.

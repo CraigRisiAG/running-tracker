@@ -60,10 +60,11 @@ footer{padding:35px 0;color:#b5c0b6;font-size:9px;letter-spacing:1.2px;font-weig
 .month-bar-values small{color:#929d94;font-size:9px}
 .runner-page-grid{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.4fr);gap:20px;align-items:start}
 .scheduled-training-panel{margin-top:20px}
-.scheduled-training-record{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;border:1px solid #e9ede5;border-radius:8px}
+.scheduled-training-record{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:13px;border:1px solid #e9ede5;border-radius:8px}
 .scheduled-training-record+.scheduled-training-record{margin-top:8px}
 .scheduled-training-record strong,.scheduled-training-record small{display:block;color:#344d3c;font-size:11px;line-height:1.6}
 .scheduled-training-record small{color:#708274}
+.assigned-plan-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .runner-form{border-top:1px solid #edf0ea;padding-top:18px}
 .runner-form h3{margin:0;color:#344d3c;font-size:13px}
 .profile-item.selected{margin:0 -8px;padding-right:8px;padding-left:8px;border-radius:7px;background:#f2f6ee}
