@@ -172,6 +172,17 @@
     return race.profileId ? [race.profileId] : [];
   }
 
+  function planRaceConflicts(workouts, race, fromDate) {
+    if (race.date < fromDate) return { removable: [], loggedCount: 0 };
+    const participants = new Set(raceParticipants(race));
+    const conflicts = workouts.filter(workout => workout.trainingPlanId && workout.date === race.date
+      && participants.has(workout.profileId));
+    return {
+      removable: conflicts.filter(workout => workout.actualDistance == null && workout.actualMinutes == null),
+      loggedCount: conflicts.filter(workout => workout.actualDistance != null || workout.actualMinutes != null).length
+    };
+  }
+
   function removeRaceParticipant(races, profileId) {
     return races.flatMap(race => {
       const profileIds = raceParticipants(race).filter(id => id !== profileId);
@@ -346,6 +357,7 @@
     deleteWorkoutScope,
     scheduledTrainingGroups,
     raceParticipants,
+    planRaceConflicts,
     removeRaceParticipant,
     parseFinishTime,
     formatFinishTime,

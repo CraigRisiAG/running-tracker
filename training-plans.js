@@ -67,7 +67,7 @@
     return load;
   }
 
-  function createSchedule(planId, raceDateValue, profileId, ultraDistance = 90, goalFinishSeconds = null) {
+  function createSchedule(planId, raceDateValue, profileId, ultraDistance = 90, goalFinishSeconds = null, options = {}) {
     const plan = getPlan(planId, ultraDistance);
     const raceDate = parseDate(raceDateValue);
     if (!raceDate || !profileId) throw new RangeError('Choose a valid race date and runner.');
@@ -75,23 +75,41 @@
       throw new RangeError('Choose a valid goal finish time.');
     }
 
-    const offsets = {
+    let offsets = {
       3: [0, 2, 5],
       4: [0, 1, 3, 5],
       5: [0, 1, 3, 5, 6]
     }[plan.runsPerWeek];
+    if (options.weekdays !== undefined) {
+      if (!Array.isArray(options.weekdays) || options.weekdays.length !== plan.runsPerWeek
+        || new Set(options.weekdays).size !== plan.runsPerWeek
+        || options.weekdays.some(day => !Number.isInteger(day) || day < 0 || day > 6)) {
+        throw new RangeError(`Choose exactly ${plan.runsPerWeek} different running days for this plan.`);
+      }
+      const selected = new Set(options.weekdays);
+      offsets = Array.from({ length: 7 }, (_, offset) => offset)
+        .filter(offset => selected.has(addDays(raceDate, offset).getUTCDay()));
+    }
+    if (options.raceDates !== undefined
+      && (!Array.isArray(options.raceDates) || options.raceDates.some(date => !parseDate(date)))) {
+      throw new RangeError('A race has an invalid date.');
+    }
+    const raceDates = new Set(options.raceDates || []);
     const weights = {
       3: [0.44, 0.56],
       4: [0.28, 0.34, 0.38],
       5: [0.22, 0.28, 0.22, 0.28]
     }[plan.runsPerWeek];
     const workouts = [];
+    let skippedRaceWorkouts = 0;
 
     for (let week = 1; week <= plan.weeks; week++) {
       const baseDaysBeforeRace = (plan.weeks - week + 1) * 7;
       const finalWeek = week === plan.weeks;
+      const finalOffsets = options.weekdays === undefined ? [1, 5] : offsets.filter(offset => offset !== 6);
+      const finalDays = finalOffsets.length > 1 ? [finalOffsets[0], finalOffsets[finalOffsets.length - 1]] : finalOffsets;
       const sessions = finalWeek
-        ? [{ name: 'Easy run', offset: 1 }, { name: 'Pre-race shakeout', offset: 5 }]
+        ? finalDays.map((offset, index) => ({ name: index === 1 ? 'Pre-race shakeout' : 'Easy run', offset }))
         : offsets.map((offset, index) => ({
           name: index === offsets.length - 1 ? 'Long run'
             : index === 1 ? 'Quality workout'
@@ -111,6 +129,11 @@
       sessions.forEach((session, index) => {
         const daysBeforeRace = baseDaysBeforeRace - session.offset;
         const date = addDays(raceDate, -daysBeforeRace);
+        const scheduledDate = formatDate(date);
+        if (raceDates.has(scheduledDate)) {
+          skippedRaceWorkouts++;
+          return;
+        }
         const isLongRun = session.name === 'Long run';
         const plannedDistance = finalWeek
           ? nonLongRunDistance[index]
@@ -124,7 +147,7 @@
               : 'Comfortable conversational effort; prioritize recovery.';
         const workout = {
           profileId,
-          date: formatDate(date),
+          date: scheduledDate,
           name: `${session.name} · Week ${week}`,
           plannedDistance,
           plannedMinutes: null,
@@ -143,7 +166,7 @@
       });
     }
 
-    return { plan, workouts };
+    return { plan, workouts, skippedRaceWorkouts };
   }
 
   const api = {

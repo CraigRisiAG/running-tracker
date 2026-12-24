@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { number, distanceFromKm, distanceToKm, recurrenceDates, monthGrid, updateWorkoutScope, deleteWorkoutScope, scheduledTrainingGroups, raceParticipants, removeRaceParticipant, parseFinishTime, formatFinishTime, averageTrainingPace, raceStats, coachingSummary, dueReminders, saveMeasurement, deleteMeasurement, totals, monthlyMileage, distanceKm } = require('./tracker');
+const { number, distanceFromKm, distanceToKm, recurrenceDates, monthGrid, updateWorkoutScope, deleteWorkoutScope, scheduledTrainingGroups, raceParticipants, planRaceConflicts, removeRaceParticipant, parseFinishTime, formatFinishTime, averageTrainingPace, raceStats, coachingSummary, dueReminders, saveMeasurement, deleteMeasurement, totals, monthlyMileage, distanceKm } = require('./tracker');
 const { getPlans, createSchedule } = require('./training-plans');
 
 test('empty values remain distinct from zero', () => {
@@ -174,6 +174,43 @@ test('training guide schedules editable workouts backwards from race day for one
     && workout.actualMinutes === null));
   assert.equal(workouts[0].date, '2027-04-11');
   assert.equal(workouts[workouts.length - 1].date, '2027-06-04');
+});
+
+test('preferred weekdays schedule training and skip race conflicts without moving workouts', () => {
+  const options = { weekdays: [1, 3, 6], raceDates: ['2027-04-14', '2027-04-17', '2027-04-14'] };
+  const baseline = createSchedule('10k-beginner', '2027-06-06', 'runner-a', 90, null, { weekdays: options.weekdays });
+  const { workouts, skippedRaceWorkouts } = createSchedule('10k-beginner', '2027-06-06', 'runner-a', 90, null, options);
+  assert.equal(skippedRaceWorkouts, 2);
+  assert.deepEqual(workouts, baseline.workouts.filter(workout => !options.raceDates.includes(workout.date)));
+  assert.ok(workouts.every(workout => options.weekdays.includes(new Date(`${workout.date}T00:00:00Z`).getUTCDay())));
+  assert.ok(workouts.every(workout => workout.date !== '2027-06-05' && workout.date < '2027-06-06'));
+  assert.deepEqual(baseline.workouts.filter(workout => workout.trainingPlanWeek === 1).map(workout => workout.date),
+    ['2027-04-12', '2027-04-14', '2027-04-17']);
+  assert.throws(() => createSchedule('10k-beginner', '2027-06-06', 'a', 90, null, { weekdays: [1, 3] }), /exactly 3/);
+  assert.throws(() => createSchedule('10k-beginner', '2027-06-06', 'a', 90, null, { weekdays: [1, 1, 3] }), /different running days/);
+  for (const plan of getPlans()) {
+    const weekdays = [0, 1, 3, 4, 6].slice(0, plan.runsPerWeek);
+    const generated = createSchedule(plan.id, '2027-12-05', 'runner-a', 90, null, { weekdays });
+    assert.ok(generated.workouts.every(workout => weekdays.includes(new Date(`${workout.date}T00:00:00Z`).getUTCDay())
+      && workout.date !== '2027-12-04' && workout.date < '2027-12-05'));
+    assert.equal(generated.workouts.filter(workout => workout.trainingPlanWeek === 1).length, plan.runsPerWeek);
+  }
+});
+
+test('new or changed races identify only unlogged plan conflicts for their participants', () => {
+  const workouts = [
+    { id: 'a', profileId: 'a', trainingPlanId: '10k-beginner', date: '2027-01-03' },
+    { id: 'b-logged', profileId: 'b', trainingPlanId: '10k-beginner', date: '2027-01-03', actualDistance: 0 },
+    { id: 'other', profileId: 'c', trainingPlanId: '10k-beginner', date: '2027-01-03' },
+    { id: 'manual', profileId: 'a', date: '2027-01-03' },
+    { id: 'another-date', profileId: 'a', trainingPlanId: '10k-beginner', date: '2027-01-04' }
+  ];
+  const race = { date: '2027-01-03', profileIds: ['a', 'b'] };
+  const conflicts = planRaceConflicts(workouts, race, '2027-01-01');
+  assert.deepEqual(conflicts.removable.map(workout => workout.id), ['a']);
+  assert.equal(conflicts.loggedCount, 1);
+  assert.deepEqual(planRaceConflicts(workouts, race, '2027-01-04'), { removable: [], loggedCount: 0 });
+  assert.deepEqual(planRaceConflicts(workouts, { date: race.date, profileId: 'a' }, '2027-01-01').removable.map(workout => workout.id), ['a']);
 });
 
 test('ultra guide accepts 50 to 100 km and rejects distances outside that range', () => {

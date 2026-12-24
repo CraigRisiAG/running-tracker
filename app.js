@@ -385,6 +385,28 @@
     return date.toISOString().slice(0, 10);
   }
 
+  function planSchedule(form) {
+    const profileId = form.elements.profileId.value;
+    const weekdays = Array.from(form.querySelectorAll('input[name="planWeekdays"]:checked'), input => Number(input.value));
+    const raceDates = state.races.filter(race => Tracker.raceParticipants(race).includes(profileId)).map(race => race.date);
+    return TrainingPlans.createSchedule(form.elements.planId.value, form.elements.raceDate.value, profileId,
+      readDistance(form.elements.ultraDistance, distanceUnit()), Tracker.parseFinishTime(form.elements.goalTime.value),
+      { weekdays, raceDates });
+  }
+
+  function confirmPlanRaceConflicts(race) {
+    const conflicts = Tracker.planRaceConflicts(state.workouts, race, dateString(new Date()));
+    if (conflicts.removable.length && !confirm(`This race conflicts with ${conflicts.removable.length} unlogged training plan ${conflicts.removable.length === 1 ? 'session' : 'sessions'}. Remove them and save the race? Logged training will be kept. Skipped sessions will not be restored if the race moves or is deleted.`)) return null;
+    return conflicts;
+  }
+
+  function raceConflictMessage(conflicts) {
+    const details = [];
+    if (conflicts.removable.length) details.push(`${conflicts.removable.length} conflicting unlogged plan ${conflicts.removable.length === 1 ? 'session removed' : 'sessions removed'}`);
+    if (conflicts.loggedCount) details.push(`${conflicts.loggedCount} logged ${conflicts.loggedCount === 1 ? 'session kept' : 'sessions kept'} on race day`);
+    return details.length ? ` ${details.join('; ')}.` : '';
+  }
+
   function renderTrainingGuide() {
     const planSelect = $('#training-plan-select');
     const profileSelect = $('#plan-profile-select');
@@ -426,6 +448,7 @@
 
     ultraField.hidden = plan.target !== 'ultra';
     ultraInput.required = plan.target === 'ultra';
+    $('#plan-weekdays-hint').textContent = `Choose exactly ${plan.runsPerWeek} days. These are saved for the runner when the plan is imported.`;
     const minimumRaceDate = shiftDate(today, plan.weeks * 7 + 1);
     raceDateInput.min = minimumRaceDate;
     const profileId = profileSelect.value;
@@ -436,21 +459,22 @@
     const description = planText(plan.description);
 
     if (!profile || !raceDate) {
-      preview.innerHTML = `<h3>${escape(label)} · ${distanceLabel}</h3><p>${plan.weeks} weeks · ${plan.runsPerWeek} runs per week · ${escape(description)}</p><p>Select a runner and a race date at least ${plan.weeks} weeks away to preview the schedule.</p>`;
+      preview.innerHTML = `<h3>${escape(label)} · ${distanceLabel}</h3><p>${plan.weeks} weeks · ${plan.runsPerWeek} runs per week · ${escape(description)}</p><p>Select a runner, ${plan.runsPerWeek} running days, and a race date at least ${plan.weeks} weeks away to preview the schedule.</p>`;
       importButton.disabled = true;
       return;
     }
 
     try {
       const goalSeconds = Tracker.parseFinishTime($('#plan-goal-time').value);
-      const { workouts } = TrainingPlans.createSchedule(planId, raceDate, profileId, ultraDistance, goalSeconds);
-      if (!workouts.length || workouts[0].date <= today) {
+      const { workouts, skippedRaceWorkouts } = planSchedule($('#training-plan-form'));
+      if (raceDate < minimumRaceDate) {
         throw new RangeError('Choose a race date far enough away for the full plan to start in the future.');
       }
+      if (!workouts.length) throw new RangeError('No workouts remain after skipping race days.');
       const longRuns = workouts.filter(workout => workout.name.indexOf('Long run') === 0);
       const longestRun = Math.max(0, ...longRuns.map(workout => workout.plannedDistance));
       const goalText = goalSeconds === null ? 'No finish-time goal set.' : `Goal race pace: ${displayPace(goalSeconds / 60 / plan.targetDistance)} for a ${Tracker.formatFinishTime(goalSeconds)} finish. This is a race reference, not a target for every workout.`;
-      preview.innerHTML = `<h3>${escape(label)} · ${distanceLabel}</h3><p>${plan.weeks} weeks · ${plan.runsPerWeek} runs per week · ${workouts.length} planned sessions for ${escape(profile.name)}.</p><p>Schedule: ${escape(displayDate(workouts[0].date))} to ${escape(displayDate(workouts[workouts.length - 1].date))}. Longest planned run: ${distanceText(longestRun)}. Race day: ${escape(displayDate(raceDate))}.</p><p>${plan.taperWeeks}-week taper starts ${escape(displayDate(shiftDate(raceDate, -7 * plan.taperWeeks)))}. No workout is scheduled on ${escape(displayDate(shiftDate(raceDate, -1)))}; other unscheduled days allow recovery.</p><p>${escape(goalText)}</p><p>${escape(description)}</p>`;
+      preview.innerHTML = `<h3>${escape(label)} · ${distanceLabel}</h3><p>${plan.weeks} weeks · ${plan.runsPerWeek} preferred days per week · ${workouts.length} planned sessions for ${escape(profile.name)}.</p><p>Schedule: ${escape(displayDate(workouts[0].date))} to ${escape(displayDate(workouts[workouts.length - 1].date))}. Longest planned run: ${distanceText(longestRun)}. Race day: ${escape(displayDate(raceDate))}.</p><p>${skippedRaceWorkouts} ${skippedRaceWorkouts === 1 ? 'session skipped' : 'sessions skipped'} because of existing races; skipped sessions are not moved.</p><p>${plan.taperWeeks}-week taper starts ${escape(displayDate(shiftDate(raceDate, -7 * plan.taperWeeks)))}. No workout is scheduled on ${escape(displayDate(shiftDate(raceDate, -1)))}; other unscheduled days allow recovery.</p><p>${escape(goalText)}</p><p>${escape(description)}</p>`;
       importButton.disabled = false;
     } catch (error) {
       preview.innerHTML = `<h3>${escape(label)} · ${distanceLabel}</h3><p>${escape(error.message)}</p>`;
@@ -526,44 +550,50 @@
       render();
     }
   });
+  $('#plan-profile-select').addEventListener('change', event => {
+    const profile = state.profiles.find(item => item.id === event.target.value);
+    const weekdays = new Set(Array.isArray(profile?.trainingDays) ? profile.trainingDays : []);
+    document.querySelectorAll('#plan-weekdays input').forEach(input => { input.checked = weekdays.has(Number(input.value)); });
+  });
   $('#training-plan-form').addEventListener('input', renderTrainingGuide);
   $('#training-plan-form').addEventListener('change', renderTrainingGuide);
   $('#training-plan-form').addEventListener('submit', event => {
     event.preventDefault();
     const form = event.currentTarget;
-    const planId = form.elements.planId.value;
     const profileId = form.elements.profileId.value;
     const raceDate = form.elements.raceDate.value;
-    const ultraDistance = readDistance(form.elements.ultraDistance, distanceUnit());
     const profile = state.profiles.find(item => item.id === profileId);
 
     try {
       if (!profile) throw new RangeError('Choose a runner for this plan.');
-      const goalSeconds = Tracker.parseFinishTime(form.elements.goalTime.value);
-      const { plan, workouts } = TrainingPlans.createSchedule(planId, raceDate, profileId, ultraDistance, goalSeconds);
-      if (!workouts.length || workouts[0].date <= today) {
+      const { plan, workouts, skippedRaceWorkouts } = planSchedule(form);
+      if (raceDate < shiftDate(today, plan.weeks * 7 + 1)) {
         throw new RangeError('Choose a race date far enough away for the full plan to start in the future.');
       }
+      if (!workouts.length) throw new RangeError('No workouts remain after skipping race days.');
+
+      const race = form.elements.includeRace.checked ? {
+        id: id(), profileIds: [profileId], name: `${format(plan.targetDistance)} km goal race`, date: raceDate, distance: plan.targetDistance
+      } : null;
+      const conflicts = race ? confirmPlanRaceConflicts(race) : { removable: [], loggedCount: 0 };
+      if (!conflicts) return;
+      const removedIds = new Set(conflicts.removable.map(workout => workout.id));
+      state.workouts = state.workouts.filter(workout => !removedIds.has(workout.id));
 
       const trainingPlanImportId = id();
       state.workouts.push(...workouts.map(workout => ({ ...workout, id: id(), trainingPlanImportId, trainingPlanRaceDate: raceDate })));
-      if (form.elements.includeRace.checked) {
-        state.races.push({
-          id: id(),
-          profileIds: [profileId],
-          name: `${format(plan.targetDistance)} km goal race`,
-          date: raceDate,
-          distance: plan.targetDistance
-        });
-      }
+      if (race) state.races.push(race);
+      const weekdays = Array.from(form.querySelectorAll('input[name="planWeekdays"]:checked'), input => Number(input.value));
+      state.profiles = state.profiles.map(item => item.id === profileId ? { ...item, trainingDays: weekdays } : item);
 
       selectedDate = workouts[0].date;
       const firstWorkoutDate = new Date(`${selectedDate}T12:00:00`);
       displayedMonth = new Date(firstWorkoutDate.getFullYear(), firstWorkoutDate.getMonth(), 1);
       $('#profile-filter').value = profileId;
       if (save()) {
+        if (editingWorkout && removedIds.has(editingWorkout.id)) resetWorkout();
         selectTab('calendar');
-        notify(`Imported ${workouts.length} training sessions for ${profile.name}${form.elements.includeRace.checked ? ', with a goal race' : ''}.`);
+        notify(`Imported ${workouts.length} training sessions for ${profile.name}${race ? ', with a goal race' : ''}; ${skippedRaceWorkouts} skipped for existing races.${raceConflictMessage(conflicts)}`);
       }
     } catch (error) {
       notify(error.message || 'Could not import this training plan.');
@@ -800,11 +830,16 @@
     }
     const entry = { id: editingRace || id(), profileIds, name, date: form.elements.date.value, startTime: form.elements.startTime.value, distance: readDistance(form.elements.distance, distanceUnit()) };
     if (Object.keys(finishTimes).length) entry.finishTimes = finishTimes;
+    const conflicts = confirmPlanRaceConflicts(entry);
+    if (!conflicts) return;
+    const removedIds = new Set(conflicts.removable.map(workout => workout.id));
+    state.workouts = state.workouts.filter(workout => !removedIds.has(workout.id));
     if (editingRace) state.races = state.races.map(item => item.id === editingRace ? entry : item);
     else state.races.push(entry);
     if (save()) {
+      if (editingWorkout && removedIds.has(editingWorkout.id)) resetWorkout();
       resetRace();
-      notify('Race saved.');
+      notify(`Race saved.${raceConflictMessage(conflicts)}`);
     }
   });
 

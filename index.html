@@ -157,6 +157,11 @@
           <label>Race day<input id="plan-race-date" name="raceDate" type="date" required></label>
           <label>Goal finish time <span>(optional, hours:minutes:seconds)</span><input id="plan-goal-time" name="goalTime" type="text" maxlength="9" placeholder="e.g. 1:00:00"></label>
           <label id="ultra-distance-field" hidden>Ultra goal distance <span id="ultra-distance-hint"></span><input id="ultra-distance" name="ultraDistance" type="number" min="50" max="100" step="any" value="90"></label>
+          <fieldset id="plan-weekdays" class="weekday-picker guide-weekdays">
+            <legend>Preferred running days</legend>
+            <label><input type="checkbox" name="planWeekdays" value="1"> Mon</label><label><input type="checkbox" name="planWeekdays" value="2"> Tue</label><label><input type="checkbox" name="planWeekdays" value="3"> Wed</label><label><input type="checkbox" name="planWeekdays" value="4"> Thu</label><label><input type="checkbox" name="planWeekdays" value="5"> Fri</label><label><input type="checkbox" name="planWeekdays" value="6"> Sat</label><label><input type="checkbox" name="planWeekdays" value="0"> Sun</label>
+            <span id="plan-weekdays-hint" class="guide-note"></span>
+          </fieldset>
           <label class="guide-checkbox"><input type="checkbox" name="includeRace" checked> Add the goal race to the calendar</label>
           <div id="training-plan-preview" class="training-plan-preview" aria-live="polite"></div>
           <button id="import-training-plan" type="submit" class="button button-green">Import plan to calendar <span>↗</span></button>
@@ -209,7 +214,7 @@
         <section>
           <h3>4. Add a race with multiple runners</h3>
           <ol>
-            <li>On <strong>Calendar</strong>, select a date and <strong>+ Race</strong>. Tick every runner attending, then enter the race name, date, and distance in your chosen units.</li>
+            <li>On <strong>Calendar</strong>, select a date and <strong>+ Race</strong>. Tick every runner attending, then enter the race name, date, and distance in your chosen units. If a race conflicts with upcoming unlogged plan sessions, confirm their removal or cancel saving the race. Logged sessions are kept.</li>
             <li>Select <strong>Add race</strong>. After the race, select it on the calendar to enter each finisher's time as hours:minutes:seconds and save. Removing an attendee also removes their result; the <strong>×</strong> button deletes the race for everyone.</li>
           </ol>
         </section>
@@ -218,12 +223,13 @@
           <h3>5. Import a training plan</h3>
           <ol>
             <li>Open <strong>Training Guide</strong> and choose a beginner-friendly or intermediate plan for 10 km, half marathon, marathon, or ultra.</li>
-            <li>Choose a runner and race day far enough away for the entire plan to begin in the future. Optionally enter a goal finish time as hours:minutes:seconds for a race-pace reference. For an ultra, enter a target from 50 to 100 km or the equivalent in miles.</li>
+            <li>Choose a runner, race day far enough away for the entire plan to begin in the future, and exactly the plan's recommended number of preferred running days. Days are saved for the runner when the plan is imported. Optionally enter a goal finish time as hours:minutes:seconds for a race-pace reference. For an ultra, enter a target from 50 to 100 km or the equivalent in miles.</li>
             <li>Review the preview, choose whether to add the goal race, and select <strong>Import plan to calendar</strong>. The calendar opens at the first session; edit or delete imported workouts just like other workouts.</li>
             <li>To remove a plan from a runner's future schedule, select the runner on <strong>Runners</strong> and choose <strong>Remove upcoming</strong>. Past and logged sessions and goal races remain. Older imports of the same plan for that runner are grouped together.</li>
             <li>Under <strong>Training Guide → Assigned training plans</strong>, see each runner's plans and choose <strong>Remove upcoming</strong> or <strong>Delete all sessions</strong>. Deleting all also removes past and logged sessions; races remain. Older imports of the same plan for a runner are grouped together.</li>
           </ol>
           <p>Plans taper for one to four weeks depending on race distance, with the day before race day free of planned workouts. Other unscheduled days can be used for recovery. Open an imported workout to see its race-pace reference, not a recommended pace for every run. The reference is saved at import and does not change if the calendar race is edited.</p>
+          <p>Sessions falling on an existing race for that runner are skipped, not moved. Adding or changing a race later asks before removing conflicting unlogged plan sessions. Logged sessions are kept, and skipped sessions are not restored automatically if the race moves or is deleted. Manually edited workouts are not automatically rescheduled.</p>
           <p>Plans are general templates, not individual coaching. Beginner-friendly plans still assume an existing running base.</p>
         </section>
 
