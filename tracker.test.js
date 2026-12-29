@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { isValidData, number, distanceFromKm, distanceToKm, recurrenceDates, monthGrid, updateWorkoutScope, deleteWorkoutScope, scheduledTrainingGroups, raceParticipants, planRaceConflicts, removeRaceParticipant, parseFinishTime, formatFinishTime, averageTrainingPace, raceStats, coachingSummary, dueReminders, saveMeasurement, deleteMeasurement, totals, monthlyMileage, distanceKm } = require('./tracker');
+const { planComparison, isValidData, number, distanceFromKm, distanceToKm, recurrenceDates, monthGrid, updateWorkoutScope, deleteWorkoutScope, scheduledTrainingGroups, raceParticipants, planRaceConflicts, removeRaceParticipant, parseFinishTime, formatFinishTime, averageTrainingPace, raceStats, coachingSummary, dueReminders, saveMeasurement, deleteMeasurement, totals, monthlyMileage, distanceKm } = require('./tracker');
 const { getPlans, createSchedule } = require('./training-plans');
 
 test('accepts app data with legacy races and rejects malformed backups', () => {
@@ -16,6 +16,27 @@ test('accepts app data with legacy races and rejects malformed backups', () => {
   assert.equal(isValidData({ ...data, workouts: [{ ...data.workouts[0], date: 'tomorrow' }] }), false);
   assert.equal(isValidData({ ...data, races: [null] }), false);
   assert.equal(isValidData({ ...data, settings: { distanceUnit: 'ft', measurementSystem: 'metric' } }), false);
+});
+
+test('compares only due sessions with the plan and separates missed, unplanned and off-target runs', () => {
+  const run = (date, plannedDistance, actualDistance, plannedMinutes = null, actualMinutes = null) =>
+    ({ date, plannedDistance, actualDistance, plannedMinutes, actualMinutes });
+  const result = planComparison([
+    run('2027-01-01', 50, 50),
+    run('2027-01-04', 10, 11, 60, 55),
+    run('2027-01-05', 10, 8),
+    run('2027-01-06', 5, 0),
+    run('2027-01-07', null, 3),
+    run('2027-01-10', 7, null),
+    run('2027-01-11', 20, null)
+  ], '2027-01-04', '2027-01-10');
+  assert.deepEqual(result, {
+    due: 3, completed: 2, missed: 1, unplanned: 1,
+    onTarget: 1, short: 1, over: 0,
+    plannedDistance: 25, actualDistance: 22, extraDistance: 3,
+    plannedMinutes: 60, actualMinutes: 55,
+    paceSessions: 1, plannedPace: 6, actualPace: 5
+  });
 });
 
 test('empty values remain distinct from zero', () => {

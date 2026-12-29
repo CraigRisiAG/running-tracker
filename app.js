@@ -233,8 +233,95 @@
     }
   }
 
+  function renderComparison(profileId) {
+    const now = dateString(new Date());
+    const period = $('#comparison-period');
+    const days = Number(period.value);
+    const periodName = period.options[period.selectedIndex].text.toLowerCase();
+    const from = days ? shiftDate(now, 1 - days) : '';
+    const workouts = state.workouts.filter(workout => !profileId || workout.profileId === profileId);
+    const stats = Tracker.planComparison(workouts, from, now);
+    const percent = (part, whole) => whole ? `${Math.round(part / whole * 100)}%` : '—';
+    const signed = value => {
+      const rounded = Math.round(Tracker.distanceFromKm(value, distanceUnit()) * 100) / 100;
+      return `${rounded > 0 ? '+' : rounded < 0 ? '−' : ''}${format(Math.abs(rounded))} ${distanceUnit()}`;
+    };
+    const card = (title, value, detail) => `<article class="metric"><span>${title}</span><strong>${value}</strong><small>${escape(detail)}</small></article>`;
+
+    let distanceDetail = `${distanceText(stats.actualDistance)} run of ${distanceText(stats.plannedDistance)} planned (${signed(stats.actualDistance - stats.plannedDistance)})`;
+    if (stats.extraDistance) distanceDetail += `, including ${distanceText(stats.extraDistance)} with no planned distance`;
+    let completionDetail = `${stats.completed} of ${stats.due} planned ${stats.due === 1 ? 'session' : 'sessions'} logged`;
+    if (days) {
+      const before = shiftDate(from, -1);
+      const previous = Tracker.planComparison(workouts.filter(workout => workout.date <= before), shiftDate(from, -days), now);
+      if (previous.due) completionDetail += `; previous period ${percent(previous.completed, previous.due)}`;
+    }
+    const compared = stats.onTarget + stats.short + stats.over;
+    let paceDetail = 'Needs planned and actual distance and time on a session';
+    if (stats.paceSessions) {
+      const difference = Math.round((stats.actualPace - stats.plannedPace) * 60 / Tracker.distanceFromKm(1, distanceUnit()));
+      paceDetail = `Planned ${displayPace(stats.plannedPace)}; ${difference ? `${Math.abs(difference)} sec ${difference < 0 ? 'faster' : 'slower'}` : 'matching'} across ${stats.paceSessions} ${stats.paceSessions === 1 ? 'session' : 'sessions'}`;
+    }
+    $('#comparison-metrics').innerHTML = [
+      card('DISTANCE VS PLAN', percent(stats.actualDistance, stats.plannedDistance), distanceDetail),
+      card('SESSIONS COMPLETED', percent(stats.completed, stats.due), completionDetail),
+      card('ON TARGET', percent(stats.onTarget, compared), `${stats.onTarget} within 10% of planned distance, ${stats.short} short, ${stats.over} over`),
+      card('MISSED', stats.missed, `${stats.unplanned} unplanned ${stats.unplanned === 1 ? 'run' : 'runs'} logged`),
+      card('TIME VS PLAN', percent(stats.actualMinutes, stats.plannedMinutes), stats.plannedMinutes
+        ? `${format(stats.actualMinutes)} min run of ${format(stats.plannedMinutes)} min planned`
+        : 'No planned time on sessions in this period'),
+      card('ACTUAL PACE', displayPace(stats.actualPace), paceDetail)
+    ].join('');
+
+    const table = (caption, headings, rows, empty) => rows.length
+      ? `<div class="table-scroll"><table class="comparison-table"><caption>${escape(caption)}</caption><thead><tr>${headings.map(heading => `<th scope="col">${heading}</th>`).join('')}</tr></thead><tbody>${rows.map(cells => `<tr><th scope="row">${cells[0]}</th>${cells.slice(1).map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+      : `<p class="measurement-empty">${escape(empty)}</p>`;
+    const totalCells = item => [
+      distanceText(item.plannedDistance), distanceText(item.actualDistance), signed(item.actualDistance - item.plannedDistance),
+      percent(item.actualDistance, item.plannedDistance), `${item.completed} / ${item.due}`
+    ];
+    const totalHeadings = ['Planned', 'Actual', 'Difference', '% of plan', 'Sessions'];
+
+    const weekday = (new Date(`${now}T12:00:00`).getDay() + 6) % 7;
+    const weeks = Array.from({ length: 8 }, (_, index) => {
+      const start = shiftDate(now, -weekday - 7 * index);
+      const end = shiftDate(start, 6);
+      const item = Tracker.planComparison(workouts.filter(workout => workout.date <= end), start, now);
+      const label = new Date(`${start}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      return item.due || item.unplanned ? [escape(`${label}${index ? '' : ' (so far)'}`), ...totalCells(item)] : null;
+    }).filter(Boolean);
+    $('#comparison-weeks').innerHTML = table('Week by week (last 8 weeks, starting Monday)', ['Week of', ...totalHeadings], weeks, 'No sessions due or logged in the last 8 weeks.');
+
+    const runners = profileId ? [] : state.profiles.map(profile => {
+      const item = Tracker.planComparison(state.workouts.filter(workout => workout.profileId === profile.id), from, now);
+      return [escape(profile.name), ...totalCells(item), item.missed];
+    });
+    $('#comparison-runners').innerHTML = runners.length > 1
+      ? table(`Runner comparison (${periodName})`, ['Runner', ...totalHeadings, 'Missed'], runners, '') : '';
+
+    const labels = { completed: 'Completed', missed: 'Missed', unplanned: 'Unplanned', short: 'Short', over: 'Over', 'on-target': 'On target' };
+    const sessions = workouts.filter(workout => workout.date >= from && Tracker.sessionStatus(workout, now))
+      .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10)
+      .map(workout => {
+        const status = Tracker.sessionStatus(workout, now);
+        const planned = Tracker.number(workout.plannedDistance);
+        const actual = Tracker.number(workout.actualDistance);
+        const outcome = status === 'completed' && Tracker.distanceOutcome(planned, actual) || status;
+        const runner = state.profiles.find(profile => profile.id === workout.profileId);
+        return [
+          `${escape(workout.name)}<small>${escape(displayDate(workout.date))}${profileId ? '' : ` · ${escape(runner ? runner.name : 'Unknown runner')}`}</small>`,
+          planned === null ? '—' : distanceText(planned),
+          actual === null ? '—' : distanceText(actual),
+          planned === null || actual === null ? '—' : signed(actual - planned),
+          `<span class="outcome outcome-${outcome}">${labels[outcome]}</span>`
+        ];
+      });
+    $('#comparison-sessions').innerHTML = table(`Latest sessions (${periodName}, up to 10)`, ['Session', 'Planned', 'Actual', 'Difference', 'Result'], sessions, 'No sessions due or logged in this period.');
+  }
+
   function renderDashboard() {
     const selectedProfile = $('#dashboard-profile-filter').value;
+    renderComparison(selectedProfile);
     const currentMonth = new Date(`${today}T12:00:00`);
     const monthDates = Array.from({ length: 12 }, (_, index) => new Date(
       currentMonth.getFullYear(),
@@ -558,6 +645,7 @@
   }
 
   $('#dashboard-profile-filter').addEventListener('change', renderDashboard);
+  $('#comparison-period').addEventListener('change', renderDashboard);
   $('#settings-form').addEventListener('submit', event => {
     event.preventDefault();
     const form = event.currentTarget;

@@ -29,11 +29,24 @@ footer{padding:35px 0;color:#b5c0b6;font-size:9px;letter-spacing:1.2px;font-weig
 .tab-button:hover{color:#456b48}
 .tab-button.active{color:#294533}
 .tab-button.active:after{position:absolute;right:12px;bottom:-1px;left:12px;height:3px;border-radius:3px 3px 0 0;background:#91b67b;content:""}
-.dashboard-view{display:grid;gap:20px}
+.dashboard-view{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
 .dashboard-view .overview{margin:0}
 .performance-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
 .performance-metrics .metric{background:#f8faf6;padding:16px}
 .performance-metrics .metric strong{font-size:23px}
+.comparison-filters{display:flex;flex-wrap:wrap;gap:8px 16px}
+.table-scroll{overflow-x:auto;margin-top:24px}
+.comparison-table{width:100%;border-collapse:collapse;color:#617463;font-size:11px;white-space:nowrap}
+.comparison-table caption{text-align:left;margin-bottom:8px;color:#344d3c;font-size:14px;font-weight:700}
+.comparison-table th,.comparison-table td{padding:9px 10px 9px 0;border-bottom:1px solid #edf0ea;text-align:right}
+.comparison-table th:first-child{text-align:left}
+.comparison-table thead th{color:#8b988f;font-size:10px}
+.comparison-table tbody th{color:#344d3c;white-space:normal;min-width:120px}
+.comparison-table tbody th small{display:block;color:#8b988f;font-weight:400}
+.outcome{display:inline-block;padding:2px 8px;border-radius:10px;background:#e3efda;color:#355b36}
+.outcome-short,.outcome-over{background:#fbeed0;color:#7a5a12}
+.outcome-missed{background:#fbe2dd;color:#93392a}
+.outcome-unplanned,.outcome-completed{background:#eef0ec;color:#4f6154}
 .race-best-title{margin:24px 0 0;color:#344d3c;font-size:14px}
 .race-best-times{display:grid;gap:8px}
 .race-best-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px 12px;padding:10px 0;border-top:1px solid #edf0ea;color:#617463;font-size:12px}

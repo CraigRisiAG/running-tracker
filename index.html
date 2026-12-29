@@ -244,7 +244,8 @@
 
         <section>
           <h3>6. Review progress</h3>
-          <p>Open <strong>Dashboard</strong> for team totals, runner breakdowns, and runner-filtered performance. Training pace uses total actual time divided by total actual distance for workouts with positive values for both. Race pace, distance, and best times use logged finishers with a positive race distance; a shared race counts once as an event but once per finisher in result totals. The mileage chart covers the last 12 months; race distances are not added to workout mileage.</p>
+          <p>Open <strong>Dashboard</strong> and use <strong>Planned vs actual</strong> to choose a runner and period. It shows distance, time, and pace against plan, completed and missed sessions, a weekly table, a runner comparison, and your latest sessions. Only sessions due so far count; today's counts once logged. A session is on target when its distance is within 10% of plan. Unplanned runs add to actual distance but not to session completion.</p>
+          <p>The Dashboard also has team totals, runner breakdowns, and runner-filtered performance. Training pace uses total actual time divided by total actual distance for workouts with positive values for both. Race pace, distance, and best times use logged finishers with a positive race distance; a shared race counts once as an event but once per finisher in result totals. The mileage chart covers the last 12 months; race distances are not added to workout mileage.</p>
           <p>Select a runner to see coaching observations from their last seven days of logged training, a comparison with the preceding seven days, and optional cross-training ideas. Tips do not change workouts automatically.</p>
         </section>
 
@@ -323,10 +324,22 @@
           <article class="metric"><span>RACES</span><strong id="metric-races">0</strong><small>on the calendar</small></article>
         </div>
       </section>
+      <section class="panel performance-panel" aria-labelledby="comparison-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">ARE YOU ON TRACK?</p><h2 id="comparison-title">Planned vs actual</h2><p class="section-copy">Counts sessions due so far; upcoming sessions are left out.</p></div>
+          <div class="comparison-filters">
+            <label class="filter-label">Runner <select id="dashboard-profile-filter" aria-label="Filter dashboard by runner"><option value="">All runners</option></select></label>
+            <label class="filter-label">Period <select id="comparison-period"><option value="7">Last 7 days</option><option value="28" selected>Last 4 weeks</option><option value="84">Last 12 weeks</option><option value="365">Last 12 months</option><option value="0">All time</option></select></label>
+          </div>
+        </div>
+        <div id="comparison-metrics" class="metrics performance-metrics"></div>
+        <div id="comparison-weeks"></div>
+        <div id="comparison-runners"></div>
+        <div id="comparison-sessions"></div>
+      </section>
       <section class="panel performance-panel" aria-labelledby="performance-title">
         <div class="section-heading">
           <div><p class="eyebrow">YOUR PROGRESS</p><h2 id="performance-title">Training &amp; race performance</h2><p class="section-copy">All-time results. Pace uses total time divided by total distance for entries with both values.</p></div>
-          <label class="filter-label">Runner <select id="dashboard-profile-filter" aria-label="Filter performance and mileage by runner"><option value="">All runners</option></select></label>
         </div>
         <div class="metrics performance-metrics">
           <article class="metric"><span>AVG TRAINING PACE</span><strong id="metric-training-pace">—</strong><small>actual workouts with distance and time</small></article>
@@ -342,20 +355,20 @@
       </section>
       <section class="panel coaching-panel" aria-labelledby="coaching-title">
         <p class="eyebrow">TRAIN SMART</p><h2 id="coaching-title">Coaching &amp; recovery</h2>
-        <p class="section-copy">Select a runner in the performance filter above for guidance based on logged workouts. Suggestions never change your calendar.</p>
+        <p class="section-copy">Select a runner in the filter above for guidance based on logged workouts. Suggestions never change your calendar.</p>
         <div id="coaching-tips" aria-live="polite"></div>
         <p class="coaching-note">General information, not medical or personalized coaching advice. Stop if you experience pain or concerning symptoms and seek professional advice.</p>
       </section>
       <section class="panel mileage-panel" aria-labelledby="mileage-title">
         <div class="section-heading">
-          <div><p class="eyebrow">MILES IN MOTION</p><h2 id="mileage-title">Actual mileage</h2><p class="section-copy">Monthly planned and completed distance over the last 12 months.</p></div>
+          <div><p class="eyebrow">MILES IN MOTION</p><h2 id="mileage-title">Actual mileage</h2><p class="section-copy">Monthly planned and completed distance over the last 12 months. This month’s plan includes upcoming sessions.</p></div>
         </div>
         <p id="mileage-summary" class="mileage-summary"></p>
         <div class="mileage-legend"><span><i class="planned-key"></i>Planned</span><span><i class="actual-key"></i>Actual</span></div>
         <div id="actual-mileage-chart" class="month-bars" aria-live="polite"></div>
       </section>
       <section class="panel" aria-labelledby="analysis-title">
-        <div class="section-heading"><div><p class="eyebrow">BETTER TOGETHER</p><h2 id="analysis-title">Runner breakdown</h2><p class="section-copy">All-time planned versus actual distance for every runner.</p></div></div>
+        <div class="section-heading"><div><p class="eyebrow">BETTER TOGETHER</p><h2 id="analysis-title">Runner breakdown</h2><p class="section-copy">All-time planned versus actual distance for every runner, including upcoming sessions.</p></div></div>
         <div id="breakdown"></div>
       </section>
     </section>

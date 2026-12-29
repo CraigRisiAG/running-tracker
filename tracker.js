@@ -332,6 +332,61 @@
     return monthKeys.map(month => totalsByMonth.get(month));
   }
 
+  // Within 10% of the planned distance counts as on target.
+  function distanceOutcome(planned, actual) {
+    if (!(planned > 0) || !(actual > 0)) return null;
+    const ratio = actual / planned;
+    if (ratio < 0.9 - 1e-9) return 'short';
+    return ratio > 1.1 + 1e-9 ? 'over' : 'on-target';
+  }
+
+  function sessionStatus(workout, today) {
+    const planned = number(workout.plannedDistance) > 0 || number(workout.plannedMinutes) > 0;
+    const logged = number(workout.actualDistance) > 0 || number(workout.actualMinutes) > 0;
+    if (workout.date > today || (!planned && !logged)) return null;
+    if (!planned) return 'unplanned';
+    if (logged) return 'completed';
+    // Today's session is not missed until the day is over.
+    return workout.date < today ? 'missed' : null;
+  }
+
+  function planComparison(workouts, from, today) {
+    const result = {
+      due: 0, completed: 0, missed: 0, unplanned: 0,
+      onTarget: 0, short: 0, over: 0,
+      plannedDistance: 0, actualDistance: 0, extraDistance: 0,
+      plannedMinutes: 0, actualMinutes: 0,
+      paceSessions: 0, plannedPace: null, actualPace: null
+    };
+    const paced = { plannedDistance: 0, plannedMinutes: 0, actualDistance: 0, actualMinutes: 0 };
+    for (const workout of workouts) {
+      const status = workout.date >= from && sessionStatus(workout, today);
+      if (!status) continue;
+      const values = Object.fromEntries(Object.keys(paced).map(field => [field, number(workout[field]) || 0]));
+      if (status === 'unplanned') result.unplanned++;
+      else {
+        result.due++;
+        result[status]++;
+      }
+      result.plannedDistance += values.plannedDistance;
+      result.actualDistance += values.actualDistance;
+      if (!values.plannedDistance) result.extraDistance += values.actualDistance;
+      result.plannedMinutes += values.plannedMinutes;
+      result.actualMinutes += values.actualMinutes;
+      const outcome = distanceOutcome(values.plannedDistance, values.actualDistance);
+      if (outcome) result[outcome === 'on-target' ? 'onTarget' : outcome]++;
+      if (Object.values(values).every(value => value > 0)) {
+        result.paceSessions++;
+        Object.keys(paced).forEach(field => { paced[field] += values[field]; });
+      }
+    }
+    if (result.paceSessions) {
+      result.plannedPace = paced.plannedMinutes / paced.plannedDistance;
+      result.actualPace = paced.actualMinutes / paced.actualDistance;
+    }
+    return result;
+  }
+
   function distanceKm(points) {
     let distance = 0;
     for (let i = 1; i < points.length; i++) {
@@ -393,6 +448,9 @@
     deleteMeasurement,
     totals,
     monthlyMileage,
+    distanceOutcome,
+    sessionStatus,
+    planComparison,
     distanceKm
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
