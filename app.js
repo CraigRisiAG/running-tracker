@@ -22,18 +22,25 @@
   let displayedMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   let pendingSeriesAction = null;
 
-  try {
-    const saved = localStorage.getItem(key);
-    state = saved ? JSON.parse(saved) : empty();
-    if (!Array.isArray(state.profiles) || !Array.isArray(state.workouts) || !Array.isArray(state.races)) throw new Error('Invalid data');
-    if (state.settings && (!['km', 'mi'].includes(state.settings.distanceUnit)
-      || !['metric', 'imperial'].includes(state.settings.measurementSystem))) throw new Error('Invalid settings');
-  } catch {
-    state = empty();
-    storageAvailable = false;
-    $('#message').textContent = 'Could not load saved data. Check your browser storage settings.';
+  let storedText = null;
+  let savedState;
+
+  function loadStored() {
+    try {
+      storedText = localStorage.getItem(key);
+      state = storedText ? JSON.parse(storedText) : empty();
+      if (!Array.isArray(state.profiles) || !Array.isArray(state.workouts) || !Array.isArray(state.races)) throw new Error('Invalid data');
+      if (state.settings && (!['km', 'mi'].includes(state.settings.distanceUnit)
+        || !['metric', 'imperial'].includes(state.settings.measurementSystem))) throw new Error('Invalid settings');
+      storageAvailable = true;
+    } catch {
+      state = empty();
+      storageAvailable = false;
+      $('#message').textContent = 'Could not load saved data. It has not been changed; restore a backup in Settings.';
+    }
+    savedState = structuredClone(state);
   }
-  let savedState = structuredClone(state);
+  loadStored();
 
   const settings = () => state.settings || { distanceUnit: 'km', measurementSystem: 'metric' };
   const distanceUnit = () => settings().distanceUnit;
@@ -67,7 +74,10 @@
     }
   }
 
+  let formUnit = 'km';
+
   function configureDistanceUnits(previous, next) {
+    formUnit = next;
     const workout = $('#workout-form');
     const inputs = [workout.elements.plannedDistance, workout.elements.actualDistance,
       $('#race-form').elements.distance, $('#ultra-distance')];
@@ -99,15 +109,35 @@
     form.elements.shoeSizeUnit.value = imperial ? 'US' : 'EU';
   }
 
+  // Picks up data written by another tab, discarding edits that were based on the older copy.
+  function reloadStored() {
+    loadStored();
+    configureDistanceUnits(formUnit, distanceUnit());
+    if (editingWorkout) resetWorkout();
+    if (editingRace) resetRace();
+    if (editingProfileId) resetProfileForm();
+    if (editingMeasurementId) resetMeasurementForm();
+    render();
+  }
+
   function save() {
     try {
       if (!storageAvailable) throw new Error('Storage unavailable');
-      localStorage.setItem(key, JSON.stringify(state));
+      if (localStorage.getItem(key) !== storedText) {
+        reloadStored();
+        notify('Your data changed in another tab, so this change was not saved. Please make it again.');
+        return false;
+      }
+      const text = JSON.stringify(state);
+      localStorage.setItem(key, text);
+      storedText = text;
       savedState = structuredClone(state);
       render();
+      dataSafety.backup();
       return true;
     } catch {
       state = structuredClone(savedState);
+      configureDistanceUnits(formUnit, distanceUnit());
       render();
       $('#message').textContent = 'Could not save your changes. Check your browser storage settings.';
       return false;
@@ -545,9 +575,6 @@
     if (save()) {
       if (!measurementFormDirty && !editingMeasurementId) applyMeasurementDefaults();
       notify('Settings saved.');
-    } else {
-      configureDistanceUnits(next, previous);
-      render();
     }
   });
   $('#plan-profile-select').addEventListener('change', event => {
@@ -1195,8 +1222,19 @@
     }
   });
 
+  const dataSafety = DataSafety({
+    storageKey: key,
+    currentData: () => savedState,
+    isStorageReadable: () => storageAvailable,
+    notify
+  });
+  window.addEventListener('storage', event => {
+    if ((event.key === key || event.key === null) && localStorage.getItem(key) !== storedText) reloadStored();
+  });
+
   configureDistanceUnits('km', distanceUnit());
   applyMeasurementDefaults();
   render();
+  dataSafety.start();
   setInterval(renderReminders, 30000);
 })();

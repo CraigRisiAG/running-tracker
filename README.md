@@ -28,7 +28,17 @@ Choose exactly the plan's recommended number of preferred running days when impo
 
 Select a runner on the Dashboard to see observations from their last seven days of logged training, a comparison with the preceding seven days, and optional cross-training ideas. Tips do not change workouts. These general plans and tips are not personalized coaching or medical advice; stop if you experience pain or concerning symptoms and seek professional advice.
 
-Data is saved in this browser on this device. Clearing browser data removes it; it does not automatically sync between browsers or devices.
+Data is saved in this browser on this device and does not sync between browsers or devices.
+
+## Backups and security
+
+While the app runs through `npm start`, each change is also written to `StrideboardBackups` in your user profile. Set the `STRIDEBOARD_BACKUP_DIR` environment variable to use another folder. The newest 50 backups are kept, plus the first and last of each of the last 60 days on which data changed. An empty app is never backed up, so clearing browser data does not push out earlier copies.
+
+Under **Settings → Backups and recovery** you can restore a backup (for example to undo a deletion), download a copy, or restore from a downloaded file. Restoring replaces all data in the browser after backing up what is there. If the browser has no data but backups exist, the app offers to restore one. Browsers that share this computer also share the backup folder; check the date and record counts before restoring.
+
+The server listens only on `127.0.0.1`, serves only the app's own files, rejects requests for other host names or from other websites, and sends a restrictive content security policy. A change from an out-of-date tab is not saved.
+
+Limitations: data and backups are not encrypted and there is no sign-in. Anyone using your Windows account can read them, and other accounts signed in to this computer could read backups while the server is running. Backups on the same computer do not protect against disk failure or loss, so keep a downloaded copy elsewhere.
 
 Use **Settings** to display and enter distances in kilometres or miles and set metric or imperial defaults for new measurements. Existing distances remain stored in kilometres, and saved measurement units are preserved.
 

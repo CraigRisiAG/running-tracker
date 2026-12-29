@@ -345,7 +345,32 @@
     return distance;
   }
 
+  function isValidData(data) {
+    const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+    const isText = value => typeof value === 'string' && value !== '';
+    const isRecord = value => isObject(value) && isText(value.id);
+    const isEvent = value => isRecord(value) && typeof value.name === 'string' && Boolean(parseDate(value.date));
+    return isObject(data)
+      && [data.profiles, data.workouts, data.races].every(Array.isArray)
+      && data.profiles.every(profile => isRecord(profile) && typeof profile.name === 'string'
+        && (profile.measurements === undefined || Array.isArray(profile.measurements)
+          && profile.measurements.every(entry => isRecord(entry) && Boolean(parseDate(entry.date)))))
+      && data.workouts.every(workout => isEvent(workout) && isText(workout.profileId))
+      && data.races.every(race => isEvent(race) && (race.profileIds === undefined
+        ? isText(race.profileId)
+        : Array.isArray(race.profileIds) && race.profileIds.every(isText)))
+      && (data.settings === undefined || isObject(data.settings)
+        && ['km', 'mi'].includes(data.settings.distanceUnit)
+        && ['metric', 'imperial'].includes(data.settings.measurementSystem));
+  }
+
+  function hasRecords(data) {
+    return data.profiles.length + data.workouts.length + data.races.length > 0;
+  }
+
   const api = {
+    isValidData,
+    hasRecords,
     number,
     distanceFromKm,
     distanceToKm,

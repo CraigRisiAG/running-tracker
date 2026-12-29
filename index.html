@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="style.css">
   <script defer src="tracker.js"></script>
   <script defer src="training-plans.js"></script>
+  <script defer src="data-safety.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -29,6 +30,14 @@
       <button id="how-to-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="how-to-view" data-tab="how-to" tabindex="-1">How to Use</button>
       <button id="settings-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="settings-view" data-tab="settings" tabindex="-1">Settings</button>
     </nav>
+
+    <section id="backup-warning" class="panel reminders-panel" role="alert" hidden>
+      <p class="settings-note">The latest changes are saved in this browser but could not be backed up to disk. Check that the app is running (restart it with <code>npm start</code>), or download a copy from Settings.</p>
+    </section>
+    <section id="restore-notice" class="panel reminders-panel" role="status" hidden>
+      <p class="settings-note">There is no data in this browser, but backups were found on this computer.</p>
+      <button type="button" id="open-restore" class="button button-green">Choose a backup to restore</button>
+    </section>
 
     <section id="reminders" class="panel reminders-panel" aria-labelledby="reminders-title" hidden>
       <h2 id="reminders-title">Upcoming reminders</h2>
@@ -102,7 +111,7 @@
             <label>GPX file<input name="file" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" required></label>
             <button class="button button-outline" type="submit">Import activity <span>↗</span></button>
           </form>
-          <p class="privacy">Your data stays in this browser on this device. No account or automatic sync required.</p>
+          <p class="privacy">Your data stays on this device. No account or automatic sync required.</p>
         </section>
       </aside>
     </div>
@@ -257,7 +266,13 @@
 
         <section>
           <h3>Your data and privacy</h3>
-          <p>Profiles, measurements, workouts, and races are stored in this browser on this device. They do not automatically sync, and clearing browser data removes them. Use the same browser and local address to return to your data.</p>
+          <p>Profiles, measurements, workouts, and races are stored in this browser on this device and do not sync between devices. Use the same browser and local address to return to your data.</p>
+          <p>Each change is also backed up to the <strong>StrideboardBackups</strong> folder in your user profile. The newest 50 backups are kept, plus the first and last backup of each of the last 60 days on which data changed.</p>
+          <ol>
+            <li>To recover deleted or cleared data, open <strong>Settings → Backups and recovery</strong>, choose a backup from before the loss, and select <strong>Restore selected backup</strong>. This replaces all data shown; your current data is backed up first.</li>
+            <li>Select <strong>Download a copy of my data</strong> to keep a copy on another device or drive, and <strong>Restore from a downloaded file</strong> to bring it back.</li>
+          </ol>
+          <p>Backups are not encrypted; anyone who can use your Windows account can read them, and other accounts signed in to this computer could read them while the app is running. If two tabs are open, a change based on out-of-date data is not saved.</p>
         </section>
       </div>
     </section>
@@ -276,6 +291,19 @@
           <p class="settings-note">Existing measurements keep their original units. You can still choose units for each measurement.</p>
           <button type="submit" class="button button-green">Save settings</button>
         </form>
+      </section>
+      <section class="panel" aria-labelledby="backups-title">
+        <p class="eyebrow">KEEP IT SAFE</p>
+        <h2 id="backups-title">Backups and recovery</h2>
+        <p class="settings-note">Each change is also backed up to a folder on this computer. To undo a deletion, restore a backup from before it.</p>
+        <p id="backup-status" class="settings-note" role="status"></p>
+        <div class="stack-form">
+          <label>Backup to restore<select id="backup-list"></select></label>
+          <button type="button" id="restore-backup" class="button button-outline" disabled>Restore selected backup</button>
+          <button type="button" id="download-backup" class="button button-green">Download a copy of my data</button>
+          <label>Restore from a downloaded file<input type="file" id="restore-file" accept=".json,application/json"></label>
+        </div>
+        <p class="settings-note">Backups and downloads are not encrypted and include email addresses and measurements. They stay on this computer unless you copy them elsewhere, so copy one to another device or drive now and then.</p>
       </section>
       <section class="panel" aria-labelledby="connections-title">
         <p class="eyebrow">ACTIVITY CONNECTIONS</p>

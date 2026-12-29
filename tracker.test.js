@@ -1,7 +1,22 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { number, distanceFromKm, distanceToKm, recurrenceDates, monthGrid, updateWorkoutScope, deleteWorkoutScope, scheduledTrainingGroups, raceParticipants, planRaceConflicts, removeRaceParticipant, parseFinishTime, formatFinishTime, averageTrainingPace, raceStats, coachingSummary, dueReminders, saveMeasurement, deleteMeasurement, totals, monthlyMileage, distanceKm } = require('./tracker');
+const { isValidData, number, distanceFromKm, distanceToKm, recurrenceDates, monthGrid, updateWorkoutScope, deleteWorkoutScope, scheduledTrainingGroups, raceParticipants, planRaceConflicts, removeRaceParticipant, parseFinishTime, formatFinishTime, averageTrainingPace, raceStats, coachingSummary, dueReminders, saveMeasurement, deleteMeasurement, totals, monthlyMileage, distanceKm } = require('./tracker');
 const { getPlans, createSchedule } = require('./training-plans');
+
+test('accepts app data with legacy races and rejects malformed backups', () => {
+  const data = {
+    profiles: [{ id: 'p', name: 'Ann' }],
+    workouts: [{ id: 'w', profileId: 'p', name: 'Easy', date: '2027-01-02' }],
+    races: [{ id: 'r', profileId: 'p', name: 'City 10k', date: '2027-02-02' }]
+  };
+  assert.equal(isValidData(data), true);
+  assert.equal(isValidData(null), false);
+  assert.equal(isValidData({ profiles: [] }), false);
+  assert.equal(isValidData({ ...data, profiles: [{ id: 'p' }] }), false);
+  assert.equal(isValidData({ ...data, workouts: [{ ...data.workouts[0], date: 'tomorrow' }] }), false);
+  assert.equal(isValidData({ ...data, races: [null] }), false);
+  assert.equal(isValidData({ ...data, settings: { distanceUnit: 'ft', measurementSystem: 'metric' } }), false);
+});
 
 test('empty values remain distinct from zero', () => {
   assert.equal(number(''), null);
