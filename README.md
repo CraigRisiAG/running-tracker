@@ -58,12 +58,31 @@ Export an individual activity as a GPX file from Garmin Connect or Strava, then 
 
 ## Tests
 
-With Node.js installed, run `npm test`.
+With Node.js installed, run `npm test` for the unit tests. They need no install.
 
-To check what the pipeline checks, run `npm install` once and then `npm run verify`. It syntax-checks the browser-only files, runs the tests with coverage, and fails if coverage is below the minimums. Open `coverage/lcov-report/index.html` to see which lines are not covered. The only dependency, `c8`, is for coverage; running the app needs no install.
+For the browser (UI) tests and coverage, set up once:
+
+```sh
+npm install
+npx playwright install chromium
+```
+
+Then:
+
+- `npm run test:ui` runs only the browser tests.
+- `npm run verify` runs what the pipeline checks: all tests with coverage, failing if coverage is below the minimums. Open `coverage/lcov-report/index.html` to see which lines are not covered.
+
+The browser tests are in [e2e](e2e). Each starts its own server on a spare port with a temporary backup folder and a fresh browser, so your data and a running app are not touched. The date is fixed, so results do not depend on when they run. `c8` and Playwright are development dependencies only; running the app needs no install.
 
 ### Pipeline
 
 GitHub Actions runs [.github/workflows/ci.yml](.github/workflows/ci.yml) on every pull request and every push to `main`, on Ubuntu with Node 24 and Windows with Node 20. Each run's summary page shows test counts and coverage per file, and keeps the JUnit results and coverage reports for 90 days.
 
-The minimums in [scripts/coverage-report.js](scripts/coverage-report.js) are 93% lines, 88% branches, and 95% functions across the gated files. `app.js` and `data-safety.js` have no automated tests: they appear in the report but are excluded from the minimums, so a passing pipeline does not show that the UI works. New JavaScript files in the root folder count toward the minimums automatically. The minimums apply to the gated files combined, so a small untested addition can still pass; check the per-file table.
+[scripts/coverage-report.js](scripts/coverage-report.js) sets minimum coverage for two groups:
+
+| Group | Lines | Branches | Functions |
+| --- | ---: | ---: | ---: |
+| Browser UI (`app.js`, `data-safety.js`) | 88% | 74% | 95% |
+| Logic and server (other root JavaScript files) | 93% | 88% | 95% |
+
+New JavaScript files in the root folder join the second group automatically. Minimums apply to each group's files combined, so a small untested addition can still pass; check the per-file table. The browser tests run in Chromium only and do not check visual layout. Coverage misses code that runs just before a page reload, such as the last steps of restoring a backup, even though the tests exercise it.

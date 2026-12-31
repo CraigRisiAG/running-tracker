@@ -6,12 +6,13 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "check": "node --check app.js && node --check data-safety.js",
-    "coverage": "c8 node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=coverage/junit.xml",
+    "test:ui": "node scripts/run-tests.js ui",
+    "coverage": "c8 node scripts/run-tests.js",
     "coverage:report": "node scripts/coverage-report.js",
-    "verify": "npm run check && npm run coverage && npm run coverage:report"
+    "verify": "npm run coverage && npm run coverage:report"
   },
   "devDependencies": {
-    "c8": "^9.1.0"
+    "c8": "^9.1.0",
+    "playwright": "^1.66.1"
   }
 }
