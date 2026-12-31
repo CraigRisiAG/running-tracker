@@ -1,5 +1,7 @@
 # Strideboard
 
+[![CI](https://github.com/CraigRisiAG/running-tracker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/CraigRisiAG/running-tracker/actions/workflows/ci.yml)
+
 A simple, local-first running tracker for multiple runners. Use a monthly calendar to plan workouts, log actual distance and time against each planned event, and track races. The team overview and runner breakdown compare planned and actual distances across all profiles.
 
 ## Get started
@@ -57,3 +59,11 @@ Export an individual activity as a GPX file from Garmin Connect or Strava, then 
 ## Tests
 
 With Node.js installed, run `npm test`.
+
+To check what the pipeline checks, run `npm install` once and then `npm run verify`. It syntax-checks the browser-only files, runs the tests with coverage, and fails if coverage is below the minimums. Open `coverage/lcov-report/index.html` to see which lines are not covered. The only dependency, `c8`, is for coverage; running the app needs no install.
+
+### Pipeline
+
+GitHub Actions runs [.github/workflows/ci.yml](.github/workflows/ci.yml) on every pull request and every push to `main`, on Ubuntu with Node 24 and Windows with Node 20. Each run's summary page shows test counts and coverage per file, and keeps the JUnit results and coverage reports for 90 days.
+
+The minimums in [scripts/coverage-report.js](scripts/coverage-report.js) are 93% lines, 88% branches, and 95% functions across the gated files. `app.js` and `data-safety.js` have no automated tests: they appear in the report but are excluded from the minimums, so a passing pipeline does not show that the UI works. New JavaScript files in the root folder count toward the minimums automatically. The minimums apply to the gated files combined, so a small untested addition can still pass; check the per-file table.

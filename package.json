@@ -5,6 +5,13 @@
   "description": "A local-first running calendar",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "check": "node --check app.js && node --check data-safety.js",
+    "coverage": "c8 node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=coverage/junit.xml",
+    "coverage:report": "node scripts/coverage-report.js",
+    "verify": "npm run check && npm run coverage && npm run coverage:report"
+  },
+  "devDependencies": {
+    "c8": "^9.1.0"
   }
 }

@@ -1,0 +1,6 @@
+{
+  "all": true,
+  "include": ["*.js"],
+  "exclude": ["*.test.js"],
+  "reporter": ["text", "lcov", "json-summary"]
+}
