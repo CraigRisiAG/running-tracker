@@ -1,6 +1,17 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { planComparison, isValidData, number, distanceFromKm, distanceToKm, recurrenceDates, monthGrid, updateWorkoutScope, deleteWorkoutScope, scheduledTrainingGroups, raceParticipants, planRaceConflicts, removeRaceParticipant, parseFinishTime, formatFinishTime, averageTrainingPace, raceStats, coachingSummary, dueReminders, saveMeasurement, deleteMeasurement, totals, monthlyMileage, distanceKm } = require('./tracker');
+const { planComparison, isValidData, number, distanceFromKm, distanceToKm, recurrenceDates, monthGrid, updateWorkoutScope, deleteWorkoutScope, scheduledTrainingGroups, raceParticipants, planRaceConflicts, removeRaceParticipant, parseFinishTime, formatFinishTime, averageTrainingPace, raceStats, coachingSummary, dueReminders, saveMeasurement, deleteMeasurement, totals, monthlyMileage, distanceKm, journalEntries } = require('./tracker');
+
+test('journal notes are validated, filtered, and listed newest first', () => {
+  const note = (id, profileId, date, text) => ({ id, profileId, date, text });
+  const journal = [note('1', 'a', '2026-01-02', 'Windy Hill'), note('2', 'b', '2026-01-03', 'flat'), note('3', 'a', '2026-01-02', 'hill repeats')];
+  const data = { profiles: [], workouts: [], races: [] };
+  assert.equal(isValidData({ ...data, journal }), true);
+  assert.equal(isValidData({ ...data, journal: [{ ...journal[0], text: 5 }] }), false);
+  assert.deepEqual(journalEntries(journal, '', '').map(entry => entry.id), ['2', '3', '1']);
+  assert.deepEqual(journalEntries(journal, 'a', ' HILL ').map(entry => entry.id), ['3', '1']);
+  assert.deepEqual(journalEntries(undefined, '', ''), []);
+});
 const { getPlans, createSchedule } = require('./training-plans');
 
 test('accepts app data with legacy races and rejects malformed backups', () => {

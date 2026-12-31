@@ -30,6 +30,10 @@ Select a runner on the Dashboard to see observations from their last seven days 
 
 Data is saved in this browser on this device and does not sync between browsers or devices.
 
+## Run journal
+
+The **Journal** tab keeps dated notes for each runner, shown with that day's runs and races, with a runner filter and text search. Notes are stored only on this computer (the browser, the backup folder, and any copy you download) and are not sent online. They are not encrypted or password protected. Browser spell check is off in the note box so typed text is not passed to online spelling services. Deleting a runner also deletes their notes.
+
 ## Backups and security
 
 While the app runs through `npm start`, each change is also written to `StrideboardBackups` in your user profile. Set the `STRIDEBOARD_BACKUP_DIR` environment variable to use another folder. The newest 50 backups are kept, plus the first and last of each of the last 60 days on which data changed. An empty app is never backed up, so clearing browser data does not push out earlier copies.

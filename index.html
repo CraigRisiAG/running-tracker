@@ -26,6 +26,7 @@
       <button id="calendar-tab" class="tab-button active" type="button" role="tab" aria-selected="true" aria-controls="calendar-view" data-tab="calendar">Calendar</button>
       <button id="dashboard-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="dashboard-view" data-tab="dashboard" tabindex="-1">Dashboard</button>
       <button id="runners-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="runners-view" data-tab="runners" tabindex="-1">Runners</button>
+      <button id="journal-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="journal-view" data-tab="journal" tabindex="-1">Journal</button>
       <button id="training-guide-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="training-guide-view" data-tab="training-guide" tabindex="-1">Training Guide</button>
       <button id="how-to-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="how-to-view" data-tab="how-to" tabindex="-1">How to Use</button>
       <button id="settings-tab" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="settings-view" data-tab="settings" tabindex="-1">Settings</button>
@@ -155,6 +156,34 @@
       </section>
     </section>
 
+    <section id="journal-view" class="tab-panel journal-view" role="tabpanel" aria-labelledby="journal-tab" hidden>
+      <section class="panel" aria-labelledby="journal-title">
+        <p class="eyebrow">JUST FOR YOU</p>
+        <h2 id="journal-title">Run journal</h2>
+        <p class="section-copy">Jot down how a run felt, the route, the weather, or anything else worth remembering. Notes stay on this computer and are never sent online. There is no sign-in, so anyone who opens this app can read them.</p>
+        <form id="journal-form" class="stack-form" autocomplete="off">
+          <div class="form-row">
+            <label>Runner<select name="profileId" class="profile-select" required></select></label>
+            <label>Date<input name="date" type="date" required></label>
+          </div>
+          <!-- Browser spelling and writing assistants can send typed text to online services. -->
+          <label>Note<textarea name="text" rows="6" maxlength="5000" required spellcheck="false" autocomplete="off" writingsuggestions="false"></textarea></label>
+          <button type="submit" id="journal-submit" class="button button-green">Save note</button>
+          <button type="button" id="cancel-journal-edit" class="button button-plain" hidden>Cancel edit</button>
+        </form>
+      </section>
+      <section class="panel" aria-labelledby="journal-list-title">
+        <div class="section-heading">
+          <h2 id="journal-list-title">Your notes</h2>
+          <div class="comparison-filters">
+            <label class="filter-label">Runner<select id="journal-filter"></select></label>
+            <label class="filter-label">Search<input id="journal-search" type="search" autocomplete="off" spellcheck="false"></label>
+          </div>
+        </div>
+        <div id="journal-list"></div>
+      </section>
+    </section>
+
     <section id="training-guide-view" class="tab-panel training-guide-view" role="tabpanel" aria-labelledby="training-guide-tab" hidden>
       <section class="panel guide-panel" aria-labelledby="guide-title">
         <div class="section-heading">
@@ -195,7 +224,7 @@
           <ol>
             <li>Open <strong>Runners</strong>, enter a name and optional gender and email address, and select <strong>Add runner</strong>. Repeat for each person. Email addresses are stored locally; email reminders are not yet available.</li>
             <li>Select <strong>Measurements &amp; training</strong> beside a runner. Choose a date, enter at least one measurement, select units where available, and select <strong>Save measurement</strong>.</li>
-            <li>Use <strong>Edit</strong> or <strong>Delete</strong> beside a runner or dated measurement to change it. Deleting a runner removes their workouts and measurements; shared races remain for other participants.</li>
+            <li>Use <strong>Edit</strong> or <strong>Delete</strong> beside a runner or dated measurement to change it. Deleting a runner removes their workouts, measurements, and journal notes; shared races remain for other participants.</li>
           </ol>
         </section>
 
@@ -260,6 +289,12 @@
         </section>
 
         <section>
+          <h3>8. Keep a run journal</h3>
+          <p>Open <strong>Journal</strong>, choose a runner and date, write your note, and select <strong>Save note</strong>. Runs and races on that date are shown with the note. Filter by runner or search the text, and use <strong>Edit</strong> or <strong>Delete</strong> on any note.</p>
+          <p>Notes are saved only on this computer, including its backup folder and any copy you download. They are not encrypted, and anyone who opens this app can read them. Browser spell check is off in the note box so your text is not passed to an online spelling service.</p>
+        </section>
+
+        <section>
           <h3>Settings</h3>
           <p>Open <strong>Settings</strong> to choose kilometres or miles and metric or imperial defaults for new measurements. Existing distances are converted for display; measurements keep their recorded units.</p>
           <p>Optionally enable in-app reminders and choose how many minutes before an event to show them. Add a start time to a workout or race, or leave it blank to use 09:00 local time as the reminder reference. Reminders appear only while the app tab is open. Email reminders and automatic calendar sync are not yet available.</p>
@@ -267,7 +302,7 @@
 
         <section>
           <h3>Your data and privacy</h3>
-          <p>Profiles, measurements, workouts, and races are stored in this browser on this device and do not sync between devices. Use the same browser and local address to return to your data.</p>
+          <p>Profiles, measurements, workouts, races, and journal notes are stored in this browser on this device and do not sync between devices. Use the same browser and local address to return to your data.</p>
           <p>Each change is also backed up to the <strong>StrideboardBackups</strong> folder in your user profile. The newest 50 backups are kept, plus the first and last backup of each of the last 60 days on which data changed.</p>
           <ol>
             <li>To recover deleted or cleared data, open <strong>Settings → Backups and recovery</strong>, choose a backup from before the loss, and select <strong>Restore selected backup</strong>. This replaces all data shown; your current data is backed up first.</li>
@@ -304,7 +339,7 @@
           <button type="button" id="download-backup" class="button button-green">Download a copy of my data</button>
           <label>Restore from a downloaded file<input type="file" id="restore-file" accept=".json,application/json"></label>
         </div>
-        <p class="settings-note">Backups and downloads are not encrypted and include email addresses and measurements. They stay on this computer unless you copy them elsewhere, so copy one to another device or drive now and then.</p>
+        <p class="settings-note">Backups and downloads are not encrypted and include email addresses, measurements, and journal notes. They stay on this computer unless you copy them elsewhere, so copy one to another device or drive now and then.</p>
       </section>
       <section class="panel" aria-labelledby="connections-title">
         <p class="eyebrow">ACTIVITY CONNECTIONS</p>

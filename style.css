@@ -35,6 +35,12 @@ footer{padding:35px 0;color:#b5c0b6;font-size:9px;letter-spacing:1.2px;font-weig
 .performance-metrics .metric{background:#f8faf6;padding:16px}
 .performance-metrics .metric strong{font-size:23px}
 .comparison-filters{display:flex;flex-wrap:wrap;gap:8px 16px}
+.journal-view{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.journal-view .section-heading{flex-wrap:wrap}
+.journal-entry{padding:16px 0;border-bottom:1px solid #edf0ea;font-size:13px;overflow-wrap:anywhere}
+.journal-entry-header{display:flex;justify-content:space-between;gap:10px}
+.journal-entry small{display:block;margin-top:4px;color:#8b988f}
+.journal-entry p{margin:8px 0 0;color:#46594c;line-height:1.6;white-space:pre-wrap}
 .table-scroll{overflow-x:auto;margin-top:24px}
 .comparison-table{width:100%;border-collapse:collapse;color:#617463;font-size:11px;white-space:nowrap}
 .comparison-table caption{text-align:left;margin-bottom:8px;color:#344d3c;font-size:14px;font-weight:700}

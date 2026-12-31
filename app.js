@@ -6,7 +6,7 @@
   const id = () => crypto.randomUUID();
   const dateString = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   const displayDate = value => new Date(`${value}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-  const today = dateString(new Date());
+  let today = dateString(new Date());
   const empty = () => ({ profiles: [], workouts: [], races: [] });
   let state;
   let storageAvailable = true;
@@ -599,6 +599,62 @@
     }
   }
 
+  // A tab can stay open for days, so the date captured at load goes stale.
+  function refreshToday() {
+    const now = dateString(new Date());
+    if (now === today) return;
+    const previous = today;
+    today = now;
+    if (selectedDate === previous) {
+      selectedDate = now;
+      displayedMonth = new Date(`${now.slice(0, 7)}-01T12:00:00`);
+    }
+    const measurementDate = $('#measurement-form').elements.date;
+    if (!measurementFormDirty && !editingMeasurementId && measurementDate.value === previous) measurementDate.value = now;
+        const note = $('#journal-form').elements;
+        if (!editingJournalId && !note.text.value && note.date.value === previous) note.date.value = now;
+    render();
+  }
+
+  let editingJournalId = null;
+
+  function resetJournalForm() {
+    editingJournalId = null;
+    const form = $('#journal-form');
+    form.reset();
+    form.elements.date.value = today;
+    $('#journal-submit').textContent = 'Save note';
+    $('#cancel-journal-edit').hidden = true;
+  }
+
+  function journalRuns(entry) {
+    const runs = state.workouts.filter(workout => workout.profileId === entry.profileId && workout.date === entry.date)
+      .map(workout => {
+        const values = [];
+        if (workout.actualDistance > 0) values.push(distanceText(workout.actualDistance));
+        if (workout.actualMinutes > 0) values.push(`${format(workout.actualMinutes)} min`);
+        return `${workout.name} (${values.join(', ') || 'not logged'})`;
+      });
+    const races = state.races.filter(race => race.date === entry.date && Tracker.raceParticipants(race).includes(entry.profileId))
+      .map(race => `${race.name} (race)`);
+    return [...runs, ...races].join(' · ');
+  }
+
+  function renderJournal() {
+    const filter = $('#journal-filter');
+    const current = filter.value;
+    filter.innerHTML = '<option value="">All runners</option>'
+      + state.profiles.map(profile => `<option value="${escape(profile.id)}">${escape(profile.name)}</option>`).join('');
+    filter.value = state.profiles.some(profile => profile.id === current) ? current : '';
+    const entries = Tracker.journalEntries(state.journal, filter.value, $('#journal-search').value);
+    $('#journal-list').innerHTML = entries.length ? entries.map(entry => {
+      const name = state.profiles.find(profile => profile.id === entry.profileId)?.name || 'Unknown runner';
+      const runs = journalRuns(entry);
+      const label = escape(`note for ${name} on ${displayDate(entry.date)}`);
+      return `<article class="journal-entry"><div class="journal-entry-header"><strong>${escape(displayDate(entry.date))} · ${escape(name)}</strong><div class="entry-actions"><button type="button" data-action="edit-journal" data-id="${escape(entry.id)}" aria-label="Edit ${label}">Edit</button><button type="button" data-action="delete-journal" data-id="${escape(entry.id)}" aria-label="Delete ${label}">Delete</button></div></div>${runs ? `<small>${escape(runs)}</small>` : ''}<p>${escape(entry.text)}</p></article>`;
+    }).join('') : `<p class="measurement-empty">${state.journal?.length ? 'No notes match.' : 'No notes yet.'}</p>`;
+  }
+
   function render() {
     const currentFilter = $('#profile-filter').value;
     const currentDashboardFilter = $('#dashboard-profile-filter').value;
@@ -642,7 +698,33 @@
     renderWorkoutGoal();
     renderTrainingGuide();
     renderAssignedPlans();
+    renderJournal();
   }
+
+  $('#journal-filter').addEventListener('change', renderJournal);
+  $('#journal-search').addEventListener('input', renderJournal);
+  $('#cancel-journal-edit').addEventListener('click', resetJournalForm);
+  $('#journal-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const { elements } = event.currentTarget;
+    const profileId = elements.profileId.value;
+    const date = elements.date.value;
+    const text = elements.text.value.trim();
+    if (!state.profiles.some(profile => profile.id === profileId) || !date || !text) {
+      notify('Choose a runner and date, and write a note.');
+      return;
+    }
+    const journal = state.journal || [];
+    const editing = journal.some(entry => entry.id === editingJournalId);
+    state.journal = editing
+      ? journal.map(entry => entry.id === editingJournalId ? { ...entry, profileId, date, text } : entry)
+      : [...journal, { id: id(), profileId, date, text }];
+    if (save()) {
+      resetJournalForm();
+      elements.profileId.value = profileId;
+      notify(editing ? 'Note updated.' : 'Note saved.');
+    }
+  });
 
   $('#dashboard-profile-filter').addEventListener('change', renderDashboard);
   $('#comparison-period').addEventListener('change', renderDashboard);
@@ -1032,7 +1114,7 @@
   }
 
   function selectTab(selectedTab) {
-    ['calendar', 'dashboard', 'runners', 'training-guide', 'how-to', 'settings'].forEach(name => {
+    ['calendar', 'dashboard', 'runners', 'journal', 'training-guide', 'how-to', 'settings'].forEach(name => {
       $(`#${name}-view`).hidden = name !== selectedTab;
     });
     document.querySelectorAll('[data-tab]').forEach(tab => {
@@ -1043,6 +1125,11 @@
     });
     if (selectedTab === 'dashboard') renderDashboard();
     if (selectedTab === 'runners') renderRunnerTab();
+    if (selectedTab === 'journal') {
+      const date = $('#journal-form').elements.date;
+      if (!date.value) date.value = today;
+      renderJournal();
+    }
     if (selectedTab === 'training-guide') {
       renderTrainingGuide();
       renderAssignedPlans();
@@ -1087,6 +1174,10 @@
     state.profiles = state.profiles.filter(item => item.id !== profile.id);
     state.workouts = state.workouts.filter(item => item.profileId !== profile.id);
     state.races = Tracker.removeRaceParticipant(state.races, profile.id);
+    if (state.journal) {
+      if (state.journal.some(entry => entry.id === editingJournalId && entry.profileId === profile.id)) resetJournalForm();
+      state.journal = state.journal.filter(entry => entry.profileId !== profile.id);
+    }
     if (selectedProfileId === profile.id) {
       resetMeasurementForm();
       selectedProfileId = null;
@@ -1195,6 +1286,7 @@
       return;
     }
     if (action === 'today') {
+      refreshToday();
       displayedMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
       selectedDate = today;
       renderCalendar();
@@ -1234,8 +1326,28 @@
     }
     if (action === 'delete-profile') {
       const profile = state.profiles.find(item => item.id === entryId);
-      if (!profile || !confirm(`Delete ${profile.name} and all their workouts and races?`)) return;
+      if (!profile || !confirm(`Delete ${profile.name} and all their workouts, races, and journal notes?`)) return;
       saveProfileDelete(profile);
+      return;
+    }
+    if (action === 'edit-journal' || action === 'delete-journal') {
+      const note = state.journal?.find(item => item.id === entryId);
+      if (!note) return;
+      const form = $('#journal-form');
+      if (action === 'edit-journal') {
+        editingJournalId = note.id;
+        form.elements.profileId.value = note.profileId;
+        form.elements.date.value = note.date;
+        form.elements.text.value = note.text;
+        $('#journal-submit').textContent = 'Save changes';
+        $('#cancel-journal-edit').hidden = false;
+        form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        form.elements.text.focus({ preventScroll: true });
+      } else if (confirm('Delete this note?')) {
+        state.journal = state.journal.filter(item => item.id !== note.id);
+        if (editingJournalId === note.id) resetJournalForm();
+        if (save()) notify('Note deleted.');
+      }
       return;
     }
     const kind = action.endsWith('workout') ? 'workout' : 'race';
@@ -1324,5 +1436,10 @@
   applyMeasurementDefaults();
   render();
   dataSafety.start();
-  setInterval(renderReminders, 30000);
+  setInterval(() => {
+    refreshToday();
+    renderReminders();
+  }, 30000);
+  window.addEventListener('focus', refreshToday);
+  document.addEventListener('visibilitychange', refreshToday);
 })();

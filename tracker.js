@@ -414,6 +414,8 @@
       && data.races.every(race => isEvent(race) && (race.profileIds === undefined
         ? isText(race.profileId)
         : Array.isArray(race.profileIds) && race.profileIds.every(isText)))
+      && (data.journal === undefined || Array.isArray(data.journal) && data.journal.every(entry =>
+        isRecord(entry) && isText(entry.profileId) && isText(entry.text) && Boolean(parseDate(entry.date))))
       && (data.settings === undefined || isObject(data.settings)
         && ['km', 'mi'].includes(data.settings.distanceUnit)
         && ['metric', 'imperial'].includes(data.settings.measurementSystem));
@@ -423,7 +425,17 @@
     return data.profiles.length + data.workouts.length + data.races.length > 0;
   }
 
+  // Newest date first; notes sharing a date keep the most recently added on top.
+  function journalEntries(entries, profileId, query) {
+    const search = String(query || '').trim().toLowerCase();
+    return (entries || [])
+      .filter(entry => (!profileId || entry.profileId === profileId) && entry.text.toLowerCase().includes(search))
+      .reverse()
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }
+
   const api = {
+    journalEntries,
     isValidData,
     hasRecords,
     number,
